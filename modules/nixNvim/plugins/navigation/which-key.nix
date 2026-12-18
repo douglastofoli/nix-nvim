@@ -50,7 +50,19 @@
         # Files
         {
           lhs = "<leader>ff";
-          rhs = "<cmd>Telescope find_files<cr>";
+          rhsLua = ''
+            (function()
+              local launch_dir = vim.fn.getcwd()
+              return function()
+                local root
+                if vim.api.nvim_buf_get_name(0) ~= "" then
+                  local project = NixNvim.safe_require("project")
+                  root = project and project.get_project_root()
+                end
+                require("telescope.builtin").find_files({ cwd = root or launch_dir })
+              end
+            end)()
+          '';
           opts = {
             desc = "Find file";
           };
