@@ -6,6 +6,7 @@
     enable = true;
 
     pluginNames = [
+      "plenary-nvim"
       "todo-comments-nvim"
     ];
 
@@ -17,7 +18,7 @@
       nnoremap = [
         {
           lhs = "<leader>st";
-          rhs = "<cmd>TodoTelescope<cr>";
+          rhsLua = "function() if Snacks then Snacks.picker.todo_comments() else vim.cmd.TodoQuickFix() end end";
           opts = {
             desc = "Todo comments";
           };

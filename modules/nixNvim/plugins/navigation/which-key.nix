@@ -14,7 +14,7 @@
         }
         {
           prefix = "<leader>c";
-          group = "code";
+          group = "code & LSP";
         }
         {
           prefix = "<leader>d";
@@ -22,7 +22,7 @@
         }
         {
           prefix = "<leader>f";
-          group = "files";
+          group = "files & explorer";
         }
         {
           prefix = "<leader>g";
@@ -34,7 +34,7 @@
         }
         {
           prefix = "<leader>s";
-          group = "search";
+          group = "search & grep";
         }
         {
           prefix = "<leader>t";
@@ -48,32 +48,6 @@
 
       nnoremap = [
         # Files
-        {
-          lhs = "<leader>ff";
-          rhsLua = ''
-            (function()
-              local launch_dir = vim.fn.getcwd()
-              return function()
-                local root
-                if vim.api.nvim_buf_get_name(0) ~= "" then
-                  local project = NixNvim.safe_require("project")
-                  root = project and project.get_project_root()
-                end
-                require("telescope.builtin").find_files({ cwd = root or launch_dir })
-              end
-            end)()
-          '';
-          opts = {
-            desc = "Find file";
-          };
-        }
-        {
-          lhs = "<leader>fr";
-          rhs = "<cmd>Telescope oldfiles<cr>";
-          opts = {
-            desc = "Recent files";
-          };
-        }
         {
           lhs = "<leader>fe";
           rhsLua = "function() local oil = NixNvim.safe_require('oil'); if oil then oil.open() end end";
@@ -168,51 +142,7 @@
           };
         }
 
-        # Search
-        {
-          lhs = "<leader>sf";
-          rhs = "<cmd>Telescope find_files<cr>";
-          opts = {
-            desc = "Find files";
-          };
-        }
-        {
-          lhs = "<leader>sg";
-          rhs = "<cmd>Telescope live_grep<cr>";
-          opts = {
-            desc = "Live grep";
-          };
-        }
-        {
-          lhs = "<leader>sb";
-          rhs = "<cmd>Telescope buffers<cr>";
-          opts = {
-            desc = "Buffers";
-          };
-        }
-        {
-          lhs = "<leader>sh";
-          rhs = "<cmd>Telescope help_tags<cr>";
-          opts = {
-            desc = "Help tags";
-          };
-        }
-        {
-          lhs = "<leader>sr";
-          rhs = "<cmd>Telescope resume<cr>";
-          opts = {
-            desc = "Resume last";
-          };
-        }
-
         # Buffers
-        {
-          lhs = "<leader>bl";
-          rhs = "<cmd>Telescope buffers<cr>";
-          opts = {
-            desc = "List buffers";
-          };
-        }
         {
           lhs = "<leader>bn";
           rhs = "<cmd>bnext<cr>";
@@ -232,13 +162,6 @@
           rhs = "<cmd>bdelete<cr>";
           opts = {
             desc = "Delete buffer";
-          };
-        }
-        {
-          lhs = "<leader>bb";
-          rhs = "<cmd>Telescope buffers<cr>";
-          opts = {
-            desc = "Buffers";
           };
         }
 
@@ -297,22 +220,6 @@
           rhs = "<cmd>only<cr>";
           opts = {
             desc = "Only this window";
-          };
-        }
-
-        # Projects
-        {
-          lhs = "<leader>pf";
-          rhs = "<cmd>Telescope find_files cwd=vim.fn.getcwd()<cr>";
-          opts = {
-            desc = "Find in cwd";
-          };
-        }
-        {
-          lhs = "<leader>pr";
-          rhs = "<cmd>Telescope oldfiles<cr>";
-          opts = {
-            desc = "Recent files";
           };
         }
 
@@ -386,7 +293,7 @@
     extraLua = ''
       require("which-key").setup({
         delay = 200,
-        triggers = { "<leader>" },
+        triggers = { { "<leader>", mode = "n" } },
         icons = { group = "", separator = " " },
         win = { border = "rounded", padding = { 1, 2 } },
       })

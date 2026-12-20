@@ -6,7 +6,7 @@
   Nix Nvim
 </h2>
 
-A configurable Neovim derivation for Nix and NixOS, built with [flake-parts](https://github.com/hercules-ci/flake-parts) and [import-tree](https://github.com/vic/import-tree). Configuration follows a **dendritic pattern**: modules live under `flake.nixNvimModules` (e.g. `base`, `plugin`, `plugins.navigation.telescope`) and are imported from the directory tree via `import-tree`.
+A configurable Neovim derivation for Nix and NixOS, built with [flake-parts](https://github.com/hercules-ci/flake-parts) and [import-tree](https://github.com/vic/import-tree). Configuration follows a **dendritic pattern**: modules live under `flake.nixNvimModules` (e.g. `base`, `plugin`, `plugins.navigation.snacks`) and are imported from the directory tree via `import-tree`.
 
 ## Features
 
@@ -137,15 +137,18 @@ The option `extraLua` exists but is not used when building init; use plugin modu
             │   └── lsp.nix
             ├── misc/
             │   ├── autocmd.nix
-            │   └── notify.nix
+            │   ├── notify.nix
+            │   └── persistence.nix
             ├── navigation/
             │   ├── flash.nix
             │   ├── neo-tree.nix
             │   ├── oil.nix
             │   ├── project.nix
+            │   ├── snacks.nix
             │   ├── telescope.nix
             │   └── which-key.nix
             └── ui/
+                ├── dashboard.nix
                 ├── fidget.nix
                 ├── indent-blankline.nix
                 ├── lualine.nix
@@ -263,6 +266,42 @@ nix build .#checks.x86_64-linux.formatting
 - **checks.***system*.**health-check** – Headless `:checkhealth`
 - **checks.***system*.**deadnix** / **statix** / **formatting** – Nix quality gates
 - **overlays.default** – Nixpkgs overlay (use in NixOS as above)
+
+## Search, dashboard and sessions
+
+Space is the leader. Edit the `enable` field of each module under
+`modules/nixNvim/plugins/` and rebuild. All plugin packages come from the
+locked Nix inputs.
+
+| Module | Default | Behavior |
+|---|---|---|
+| `navigation.snacks` | on | Primary picker with Nix-provided fd and ripgrep. Also initializes Snacks for the dashboard and TODO search. |
+| `navigation.telescope` | off | Set `enable = true;` for optional Telescope commands and Neogit integration. Search shortcuts still use Snacks. |
+| `misc.persistence` | on | One session per working directory, shared across Git branches. |
+| `ui.dashboard` | on | Requires Snacks. Set `enable = false;` to hide it. Shows up to five recent Git projects from file history. |
+
+An interactive launch without file arguments restores the current directory's
+session if the initial buffer is empty. Otherwise an empty start shows the
+dashboard. Opening a file explicitly skips restoration. Headless runs skip
+automatic session handling. On exit, Persistence saves when at least one named
+file buffer is present. Sessions record editor state. Save file edits separately.
+
+| Keys after Space | Action |
+|---|---|
+| `ff` | Find files in the detected project, falling back to the launch directory |
+| `pf`, `sf` | Find files in the current directory |
+| `fr`, `pr` / `pp` | Recent files / projects |
+| `sg` / `sw` / `st` | Live grep / word under cursor / TODO comments |
+| `sb`, `bb`, `bl` | Buffers |
+| `sh` / `sr` | Help tags / resume last picker |
+| `Ss` / `Sr` / `Sl` / `Sd` | Save / restore current directory / select session / skip automatic save on exit |
+| `h` | Open dashboard |
+| `xx` / `xd` / `xq` / `xl` | Trouble workspace diagnostics / current buffer / quickfix / location list |
+
+On the dashboard use **f** for files, **r** for recent files, **g** for grep,
+**p** for projects, **s** for sessions (when enabled), **n** for a new file
+and **q** to quit. Selecting a recent project changes directory and opens
+its file picker. Fidget shows LSP progress while Trouble handles diagnostic lists.
 
 ## Contributor workflow
 

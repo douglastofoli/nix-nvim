@@ -15,7 +15,7 @@
       whichKeyGroups = [
         {
           prefix = "<leader>x";
-          group = "diagnostics";
+          group = "diagnostics & lists";
         }
       ];
 
@@ -29,7 +29,7 @@
         }
         {
           lhs = "<leader>xd";
-          rhsLua = "function() require('trouble').toggle('document_diagnostics') end";
+          rhsLua = "function() require('trouble').toggle({ mode = 'diagnostics', filter = { buf = 0 } }) end";
           opts = {
             desc = "Document diagnostics";
           };

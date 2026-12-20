@@ -2,16 +2,10 @@
   flake.nixNvimModules.plugins.navigation.telescope = {
     imports = [config.flake.nixNvimModules.plugin];
 
-    enable = true;
+    enable = false;
 
     pluginNames = [
-      "plenary-nvim"
       "telescope-nvim"
-    ];
-
-    extraPackageNames = [
-      "fd"
-      "ripgrep"
     ];
 
     extraLua = ''

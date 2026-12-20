@@ -12,7 +12,7 @@
       require("ibl").setup({
         indent = { char = "│", highlight = { "IblIndent" } },
         scope = { show_start = false, show_end = false },
-        exclude = { filetypes = { "lua", "help", "dashboard" } },
+        exclude = { filetypes = { "lua", "help", "snacks_dashboard" } },
       })
     '';
   };
