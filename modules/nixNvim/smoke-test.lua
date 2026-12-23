@@ -2,6 +2,8 @@ local ok, err = xpcall(function()
   assert(vim.v.errmsg == "", vim.v.errmsg)
   -- Only check enabled components: downstream flakes may disable plugins.
   local modules = {
+    ["snacks-nvim"] = "snacks",
+    ["persistence-nvim"] = "persistence",
     ["telescope-nvim"] = "telescope",
     ["nvim-dap"] = "dap",
     ["nvim-dap-ui"] = "dapui",

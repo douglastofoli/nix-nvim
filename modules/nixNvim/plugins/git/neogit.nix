@@ -16,7 +16,7 @@
       require("neogit").setup({
         integrations = {
           diffview = true,
-          telescope = true,
+          telescope = ${builtins.toJSON config.flake.nixNvimModules.plugins.navigation.telescope.enable},
         },
         graph_style = "unicode",
       })
