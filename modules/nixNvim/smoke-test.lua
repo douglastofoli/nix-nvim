@@ -49,7 +49,8 @@ local ok, err = xpcall(function()
     ["nvim-treesitter"] = "nvim-treesitter.configs",
     ["nvim-cmp"] = "cmp",
   }
-  for _, plugin in ipairs(vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)) do
+  local plugins = vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)
+  for _, plugin in ipairs(plugins) do
     if plugin == "conform-nvim" then
       local formatters = require("conform").formatters_by_ft.nix
       assert(vim.deep_equal(formatters, { "alejandra" }), "Nix formatting must match CI")
