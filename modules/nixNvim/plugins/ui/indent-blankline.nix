@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.ui.indent-blankline = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "indent-blankline-nvim" ];
+    pluginNames = ["indent-blankline-nvim"];
 
     extraLua = ''
       vim.api.nvim_set_hl(0, "IblIndent", { fg = "#393b42" })

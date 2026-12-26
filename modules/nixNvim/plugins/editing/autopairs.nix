@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.editing.autopairs = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "nvim-autopairs" ];
+    pluginNames = ["nvim-autopairs"];
 
     extraLua = ''
       require("nvim-autopairs").setup({

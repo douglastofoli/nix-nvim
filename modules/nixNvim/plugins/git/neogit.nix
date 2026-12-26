@@ -1,7 +1,6 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.git.neogit = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 

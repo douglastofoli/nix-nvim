@@ -84,6 +84,11 @@ in {
         ;
     };
 
+    # Check the shipped bindings before downstream modules reuse any freed keys.
+    defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
+    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
+    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
+
     neovim =
       pkgs.runCommand cfg.packageName
       {
@@ -110,46 +115,23 @@ in {
   in
     mkIf cfg.enable {
       checks = {
-        smoke-test = pkgs.runCommand "nvim-smoke-test" {buildInputs = [neovim pkgs.git];} ''
-          export HOME=$(mktemp -d)
-          export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
-          # project.nvim creates its history directory non-recursively.
-          nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
-            -c "lua dofile('${./smoke-test.lua}')"
-          touch $out
-        '';
+        smoke-test = assert lib.assertMsg (redundantAliases == []) "Redundant Snacks mappings: ${lib.concatStringsSep ", " redundantAliases}";
+          pkgs.runCommand "nvim-smoke-test" {buildInputs = [neovim pkgs.git];} ''
+            export HOME=$(mktemp -d)
+            export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
+            # project.nvim creates its history directory non-recursively.
+            nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+              -c "lua dofile('${./smoke-test.lua}')"
+            touch $out
+          '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
         health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
           touch $out
         '';
-        nix-quality = pkgs.runCommand "nix-quality-check" {buildInputs = [pkgs.deadnix pkgs.statix];} ''
-          cd ${../../.}
-          deadnix --fail \
-            ./lib/plugins.nix \
-            ./modules/nixNvim/options.nix \
-            ./modules/nixNvim/plugins-aggregate.nix \
-            ./modules/nixNvim/keymaps.nix \
-            ./modules/nixNvim/plugins/lsp/lsp.nix \
-            ./modules/nixNvim/plugins/navigation/telescope.nix \
-            ./modules/nixNvim/plugins/navigation/which-key.nix \
-            ./modules/nixNvim/plugins/debug/dap.nix \
-            ./modules/nixNvim/package.nix
-          statix check ./modules/nixNvim
-          touch $out
-        '';
         deadnix = pkgs.runCommand "nix-deadnix-check" {buildInputs = [pkgs.deadnix];} ''
           cd ${../../.}
-          deadnix --fail \
-            ./lib/plugins.nix \
-            ./modules/nixNvim/options.nix \
-            ./modules/nixNvim/plugins-aggregate.nix \
-            ./modules/nixNvim/keymaps.nix \
-            ./modules/nixNvim/plugins/lsp/lsp.nix \
-            ./modules/nixNvim/plugins/navigation/telescope.nix \
-            ./modules/nixNvim/plugins/navigation/which-key.nix \
-            ./modules/nixNvim/plugins/debug/dap.nix \
-            ./modules/nixNvim/package.nix
+          find ./modules ./lib -type f -name '*.nix' -exec deadnix --fail {} +
           touch $out
         '';
         statix = pkgs.runCommand "nix-statix-check" {buildInputs = [pkgs.statix];} ''
@@ -159,16 +141,7 @@ in {
         '';
         formatting = pkgs.runCommand "nix-format-check" {buildInputs = [pkgs.alejandra];} ''
           cd ${../../.}
-          alejandra --check \
-            ./lib/plugins.nix \
-            ./modules/nixNvim/options.nix \
-            ./modules/nixNvim/plugins-aggregate.nix \
-            ./modules/nixNvim/keymaps.nix \
-            ./modules/nixNvim/plugins/lsp/lsp.nix \
-            ./modules/nixNvim/plugins/navigation/telescope.nix \
-            ./modules/nixNvim/plugins/navigation/which-key.nix \
-            ./modules/nixNvim/plugins/debug/dap.nix \
-            ./modules/nixNvim/package.nix
+          find ./modules ./lib -type f -name '*.nix' -exec alejandra --check {} +
           touch $out
         '';
       };

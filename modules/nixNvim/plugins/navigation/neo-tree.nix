@@ -1,7 +1,6 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.navigation.neo-tree = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     # Replaced by oil.nvim (file explorer).
     enable = false;

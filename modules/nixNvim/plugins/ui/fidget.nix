@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.ui.fidget = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "fidget-nvim" ];
+    pluginNames = ["fidget-nvim"];
 
     extraLua = ''
       require("fidget").setup({

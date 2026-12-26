@@ -1,10 +1,9 @@
 # elixir-tools.nvim: Mix, test, and Elixir helpers.
 # Uses expert LSP from lsp.nix; this plugin adds :Mix, run test, etc.
 # Keybinds use <leader>m* for split-keyboard friendliness.
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.languages.elixir = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
