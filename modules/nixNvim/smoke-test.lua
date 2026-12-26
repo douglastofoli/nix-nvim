@@ -15,6 +15,15 @@ local ok, err = xpcall(function()
     if module then
       assert(package.loaded[module], module .. " was not initialized")
     end
+    if plugin == "snacks-nvim" then
+      for _, key in ipairs({ "bl", "sf", "fr", "ff" }) do
+        local map = vim.fn.maparg(vim.g.mapleader .. key, "n", false, true)
+        assert(type(map.callback) == "function", "Missing picker mapping: " .. key)
+      end
+      for _, key in ipairs({ "sb", "bb", "pf", "pr" }) do
+        assert(vim.fn.maparg(vim.g.mapleader .. key, "n") == "", "Redundant picker mapping: " .. key)
+      end
+    end
   end
   assert(type(vim.lsp.config) == "table", "Neovim 0.11 LSP API required")
 end, debug.traceback)

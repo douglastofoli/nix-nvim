@@ -289,10 +289,10 @@ file buffer is present. Sessions record editor state. Save file edits separately
 | Keys after Space | Action |
 |---|---|
 | `ff` | Find files in the detected project, falling back to the launch directory |
-| `pf`, `sf` | Find files in the current directory |
-| `fr`, `pr` / `pp` | Recent files / projects |
+| `sf` | Find files in the current directory |
+| `fr` / `pp` | Recent files / projects |
 | `sg` / `sw` / `st` | Live grep / word under cursor / TODO comments |
-| `sb`, `bb`, `bl` | Buffers |
+| `bl` | List buffers |
 | `sh` / `sr` | Help tags / resume last picker |
 | `Ss` / `Sr` / `Sl` / `Sd` | Save / restore current directory / select session / skip automatic save on exit |
 | `h` | Open dashboard |
