@@ -11,6 +11,11 @@ local ok, err = xpcall(function()
     ["nvim-cmp"] = "cmp",
   }
   for _, plugin in ipairs(vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)) do
+    if plugin == "conform-nvim" then
+      local formatters = require("conform").formatters_by_ft.nix
+      assert(vim.deep_equal(formatters, { "alejandra" }), "Nix formatting must match CI")
+      assert(vim.fn.executable("alejandra") == 1, "Alejandra is missing from PATH")
+    end
     local module = modules[plugin]
     if module then
       assert(package.loaded[module], module .. " was not initialized")

@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.ui.dracula = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "dracula-nvim" ];
+    pluginNames = ["dracula-nvim"];
 
     extraLua = ''
       local dracula = require("dracula")

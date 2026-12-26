@@ -123,33 +123,9 @@ in {
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
           touch $out
         '';
-        nix-quality = pkgs.runCommand "nix-quality-check" {buildInputs = [pkgs.deadnix pkgs.statix];} ''
-          cd ${../../.}
-          deadnix --fail \
-            ./lib/plugins.nix \
-            ./modules/nixNvim/options.nix \
-            ./modules/nixNvim/plugins-aggregate.nix \
-            ./modules/nixNvim/keymaps.nix \
-            ./modules/nixNvim/plugins/lsp/lsp.nix \
-            ./modules/nixNvim/plugins/navigation/telescope.nix \
-            ./modules/nixNvim/plugins/navigation/which-key.nix \
-            ./modules/nixNvim/plugins/debug/dap.nix \
-            ./modules/nixNvim/package.nix
-          statix check ./modules/nixNvim
-          touch $out
-        '';
         deadnix = pkgs.runCommand "nix-deadnix-check" {buildInputs = [pkgs.deadnix];} ''
           cd ${../../.}
-          deadnix --fail \
-            ./lib/plugins.nix \
-            ./modules/nixNvim/options.nix \
-            ./modules/nixNvim/plugins-aggregate.nix \
-            ./modules/nixNvim/keymaps.nix \
-            ./modules/nixNvim/plugins/lsp/lsp.nix \
-            ./modules/nixNvim/plugins/navigation/telescope.nix \
-            ./modules/nixNvim/plugins/navigation/which-key.nix \
-            ./modules/nixNvim/plugins/debug/dap.nix \
-            ./modules/nixNvim/package.nix
+          find ./modules ./lib -type f -name '*.nix' -exec deadnix --fail {} +
           touch $out
         '';
         statix = pkgs.runCommand "nix-statix-check" {buildInputs = [pkgs.statix];} ''
@@ -159,16 +135,7 @@ in {
         '';
         formatting = pkgs.runCommand "nix-format-check" {buildInputs = [pkgs.alejandra];} ''
           cd ${../../.}
-          alejandra --check \
-            ./lib/plugins.nix \
-            ./modules/nixNvim/options.nix \
-            ./modules/nixNvim/plugins-aggregate.nix \
-            ./modules/nixNvim/keymaps.nix \
-            ./modules/nixNvim/plugins/lsp/lsp.nix \
-            ./modules/nixNvim/plugins/navigation/telescope.nix \
-            ./modules/nixNvim/plugins/navigation/which-key.nix \
-            ./modules/nixNvim/plugins/debug/dap.nix \
-            ./modules/nixNvim/package.nix
+          find ./modules ./lib -type f -name '*.nix' -exec alejandra --check {} +
           touch $out
         '';
       };

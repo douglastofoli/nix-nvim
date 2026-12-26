@@ -1,7 +1,6 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.editing.format = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
@@ -11,14 +10,14 @@
 
     extraPackageNames = [
       "stylua"
-      "nixfmt"
+      "alejandra"
     ];
 
     extraLua = ''
       require("conform").setup({
         formatters_by_ft = {
           lua = { "stylua" },
-          nix = { "nixfmt" },
+          nix = { "alejandra" },
           elixir = { "mix" },
           heex = { "mix" },
           eelixir = { "mix" },
@@ -37,14 +36,14 @@
         {
           lhs = "<leader>cf";
           rhsLua = "function() require('conform').format({ async = true, lsp_format = 'fallback' }) end";
-          opts = { desc = "Format buffer"; };
+          opts = {desc = "Format buffer";};
         }
       ];
       vnoremap = [
         {
           lhs = "<leader>cf";
           rhsLua = "function() require('conform').format({ async = true, lsp_format = 'fallback' }) end";
-          opts = { desc = "Format selection"; };
+          opts = {desc = "Format selection";};
         }
       ];
     };

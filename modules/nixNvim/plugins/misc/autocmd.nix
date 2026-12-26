@@ -1,13 +1,16 @@
 # Central place for Neovim autocmds (FileType, BufEnter, etc.).
 # Uses lib.writeIf; requires nixpkgs.overlays = self.overlays.default in your config.
 # Lua is set in extraLuaAutocmds so it runs last (after keymaps) in the init order.
-{ config, lib, ... }:
-let
+{
+  config,
+  lib,
+  ...
+}: let
   inherit (lib) optionalString;
 
-  plugins = config.flake.nixNvimModules.plugins or { };
-  elixir = (plugins.languages or { }).elixir or { enable = false; };
-  which_key = (plugins.navigation or { })."which-key" or { enable = false; };
+  plugins = config.flake.nixNvimModules.plugins or {};
+  elixir = (plugins.languages or {}).elixir or {enable = false;};
+  which_key = (plugins.navigation or {})."which-key" or {enable = false;};
 
   autocmdLua = ''
     -- Elixir: mix group + keybinds only in Elixir buffers (only if elixir-tools and which-key are enabled)
@@ -31,10 +34,9 @@ let
       })
     ''}
   '';
-in
-{
+in {
   flake.nixNvimModules.plugins.misc.autocmd = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 

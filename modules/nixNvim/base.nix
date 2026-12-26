@@ -1,5 +1,4 @@
-{ config, ... }:
-{
+_: {
   config.flake.nixNvim = {
     baseLua = ''
       vim.g.mapleader = " "
