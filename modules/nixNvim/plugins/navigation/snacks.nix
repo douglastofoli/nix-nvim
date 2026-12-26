@@ -37,16 +37,12 @@ in {
         opts = {desc = "Find file in project";};
       }
       (pick "fr" "recent" "Recent files")
-      (pick "sf" "files" "Find files")
+      (pick "sf" "files" "Find files in current directory")
       (pick "sg" "grep" "Live grep")
       (pick "sw" "grep_word" "Grep word under cursor")
-      (pick "sb" "buffers" "Buffers")
       (pick "sh" "help" "Help tags")
       (pick "sr" "resume" "Resume last search")
       (pick "bl" "buffers" "List buffers")
-      (pick "bb" "buffers" "Buffers")
-      (pick "pf" "files" "Find in cwd")
-      (pick "pr" "recent" "Recent files")
       (pick "pp" "projects" "Recent projects")
     ];
   };
