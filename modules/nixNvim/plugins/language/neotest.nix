@@ -23,17 +23,17 @@
     keymaps = {
       nnoremap = [
         {
-          lhs = "<leader>mt";
+          lhs = "<leader>mn";
           rhsLua = "function() require('neotest').run.run() end";
           opts = {
-            desc = "Run nearest test";
+            desc = "Neotest: run nearest test";
           };
         }
         {
-          lhs = "<leader>mT";
+          lhs = "<leader>mf";
           rhsLua = "function() require('neotest').run.run(vim.fn.expand('%')) end";
           opts = {
-            desc = "Run file tests";
+            desc = "Neotest: run file tests";
           };
         }
         {
