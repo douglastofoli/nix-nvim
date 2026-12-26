@@ -124,6 +124,28 @@ in {
               -c "lua dofile('${./smoke-test.lua}')"
             touch $out
           '';
+        expert = pkgs.runCommand "nvim-expert-test" {buildInputs = [neovim pkgs.git pkgs.beamPackages.elixir pkgs.beamPackages.erlang];} ''
+          export HOME=$(mktemp -d)
+          mkdir -p sample/lib
+          cd sample
+          cat > mix.exs <<'EOF'
+          defmodule Sample.MixProject do
+            use Mix.Project
+            def project, do: [app: :sample, version: "0.1.0"]
+          end
+          EOF
+          cat > lib/sample.ex <<'EOF'
+          defmodule Sample do
+            @doc "Returns the greeting."
+            def greeting, do: :hello
+            def run, do: greeting()
+          end
+          EOF
+          # Incompatible editor VM options must not reach Expert.
+          ERL_FLAGS='+S invalid' nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+            lib/sample.ex -c "lua dofile('${./expert-test.lua}')"
+          touch $out
+        '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
         health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
