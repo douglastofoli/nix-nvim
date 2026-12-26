@@ -27,6 +27,13 @@
     };
     expert = {
       packageName = "beamPackages.expert";
+      # The Nix eval wrapper skips upstream start_expert's VM flag cleanup.
+      cmdEnv = {
+        ELIXIR_ERL_OPTIONS = "";
+        ERL_AFLAGS = "";
+        ERL_FLAGS = "";
+        ERL_ZFLAGS = "";
+      };
       cmd = [
         "expert"
         "--stdio"
@@ -48,6 +55,7 @@
   mkServerConfigLua = name: server: ''
     vim.lsp.config("${name}", {
       cmd = ${mkLuaList server.cmd},
+      ${lib.optionalString (server ? cmdEnv) "cmd_env = ${lib.generators.toLua {} server.cmdEnv},"}
       filetypes = ${mkLuaList server.filetypes},
       root_markers = ${mkLuaList server.rootMarkers},
     })

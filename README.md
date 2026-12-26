@@ -324,13 +324,25 @@ its file picker. Fidget shows LSP progress while Trouble handles diagnostic list
 
 ## Expert language server
 
-Expert is provided by `beamPackages.expert` from the locked unstable nixpkgs
-(0.1.0-rc.5). Its Nix wrapper starts the server over stdio; it does not need
-the standalone binary's `--stdio` argument. Nix-managed runtime tools take
-precedence over ambient PATH entries. No separate Expert installation is needed.
-Project Elixir/OTP and Mix dependencies must still be available in the project's
-development environment. Override the locked package through a nixpkgs overlay
-when a project requires a different Expert version.
+The locked `beamPackages.expert` (0.2.6) runs as `expert --stdio`. The Nix
+wrapper starts the release but still needs a transport argument. Neovim clears
+`ELIXIR_ERL_OPTIONS`, `ERL_AFLAGS`, `ERL_FLAGS` and `ERL_ZFLAGS` for Expert
+only, matching the upstream launcher's isolation from editor VM options.
+
+Start Neovim in the project's development environment with Elixir, Erlang/OTP,
+Mix and project dependencies available. The wrapped editor puts its own Expert
+first on PATH. Consumers pinned to an older revision such as `768fbbe` need to
+refresh their nix-nvim input and rebuild the editor to use the bundled server.
+
+In a Mix project's `.ex` buffer, check `:echo exepath('expert')`,
+`:echo exepath('mix')` and `:checkhealth vim.lsp`. Confirm Expert is attached
+to the Mix root, then try `gd` on a local function call. The first launch can
+take longer while Expert builds its engine. For startup failures, inspect
+`:LspLog` (or `:lua print(vim.lsp.log.get_filename())`) and `.expert/expert.log`.
+
+Run `nix build .#checks.x86_64-linux.expert -L` to test attachment and definition
+lookup in a dependency-free Mix project. Substitute your system as needed.
+
 ## Elixir debugging
 
 The locked Nix `elixir-ls` package provides `elixir-debug-adapter` (ElixirLS
