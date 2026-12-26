@@ -141,13 +141,25 @@ in {
             def run, do: greeting()
           end
           EOF
+          # Compile the bundled engine offline before timing definition requests.
+          version=${pkgs.beamPackages.expert.version}
+          priv=${pkgs.beamPackages.expert}/lib/xp_expert-$version/priv
+          cache=$(elixir -e 'IO.puts(:filename.basedir(:user_cache, ~c"expert"))')
+          set -o pipefail
+          MIX_ENV=prod elixir "$priv/build_engine.exs" \
+            --source-path "$priv/engine_source/apps/engine" \
+            --vsn "$version" --cache-dir "$cache" | sed "/^engine_meta:/d"
+
+          # A login shell must not replace the devShell toolchain.
+          export IN_NIX_SHELL=pure
+          export SHELL=${pkgs.runtimeShell}
           # Incompatible editor VM options must not reach Expert.
           ERL_FLAGS='+S invalid' nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
             lib/sample.ex -c "lua dofile('${./expert-test.lua}')"
           touch $out
         '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
-        health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim];} ''
+        health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim pkgs.git];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
           touch $out
         '';
