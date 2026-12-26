@@ -34,7 +34,8 @@
         ERL_FLAGS = "";
         ERL_ZFLAGS = "";
         # Expert 0.2.6 otherwise asks a login shell to rebuild the devShell PATH.
-        SHELL = lib.mkLuaInline ''vim.env.IN_NIX_SHELL and "" or nil'';
+        SHELL = lib.mkLuaInline ''(vim.env.IN_NIX_SHELL or expertPath) and "" or nil'';
+        PATH = lib.mkLuaInline "expertPath";
       };
       cmd = [
         "expert"
@@ -80,6 +81,34 @@ in {
     extraPackageNames = managedPackages;
 
     extraLua = ''
+      -- Nix Mix can run via its absolute shebang even when shims shadow
+      -- elixir and erl. Expert probes both commands separately by name.
+      local function expertRuntimePath()
+        local path = vim.env.PATH or ""
+        local mix = vim.fn.exepath("mix")
+        local store = "${builtins.storeDir}/"
+        if not vim.env.IN_NIX_SHELL and not vim.startswith(mix, store) then
+          return nil
+        end
+
+        local elixir, erl
+        for dir in path:gmatch("[^:]+") do
+          if vim.startswith(dir, store) then
+            if not elixir and vim.fn.executable(dir .. "/mix") == 1
+                and vim.fn.executable(dir .. "/elixir") == 1 then
+              elixir = dir
+            end
+            if not erl and vim.fn.executable(dir .. "/erl") == 1 then
+              erl = dir
+            end
+            if elixir and erl then
+              return table.concat({ elixir, erl, path }, ":")
+            end
+          end
+        end
+      end
+      local expertPath = expertRuntimePath()
+
       ${lspConfigLua}
 
       ${lspEnableLua}
