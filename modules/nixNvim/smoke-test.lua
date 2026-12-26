@@ -37,6 +37,19 @@ local function check_pickers()
   vim.api.nvim_set_current_dir(launch)
 end
 
+local function check_completion_docs()
+  local buf = vim.api.nvim_create_buf(false, true)
+  require("blink.cmp.lib.window.docs").render_detail_and_documentation({
+    bufnr = buf,
+    documentation = { kind = "markdown", value = "Example\n\n```lua\nprint(42)\n```" },
+    max_width = 40,
+    use_treesitter_highlighting = true,
+  })
+  local parser = assert(vim.treesitter.get_parser(buf, "markdown"))
+  assert(parser:children().lua, "Missing Lua injection in completion documentation")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end
+
 local ok, err = xpcall(function()
   assert(vim.v.errmsg == "", vim.v.errmsg)
   -- Only check enabled components: downstream flakes may disable plugins.
@@ -50,6 +63,9 @@ local ok, err = xpcall(function()
     ["nvim-cmp"] = "cmp",
   }
   local plugins = vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)
+  if vim.tbl_contains(plugins, "blink-cmp") and vim.tbl_contains(plugins, "nvim-treesitter") then
+    check_completion_docs()
+  end
   for _, plugin in ipairs(plugins) do
     if plugin == "conform-nvim" then
       local formatters = require("conform").formatters_by_ft.nix
