@@ -10,6 +10,15 @@ local ok, err = xpcall(function()
 
   assert(client.config.cmd_env.SHELL == "" and vim.env.SHELL ~= "", "isolate Expert from login shells")
 
+  local shims = vim.env.HOME .. "/shims/"
+  assert(vim.fn.exepath("elixir") == shims .. "elixir", "expected the editor to retain the Elixir shim")
+  assert(vim.fn.exepath("erl") == shims .. "erl", "expected the editor to retain the Erlang shim")
+  local path = assert(client.config.cmd_env.PATH, "missing Expert PATH")
+  local bins = vim.split(path, ":", { plain = true })
+  assert(bins[1] .. "/mix" == vim.fn.exepath("mix"), "Expert must use the same Mix as the editor")
+  assert(vim.fn.executable(bins[1] .. "/elixir") == 1, "missing Nix Elixir")
+  assert(vim.fn.executable(bins[2] .. "/erl") == 1 and bins[2] ~= vim.env.HOME .. "/shims", "missing Nix Erlang")
+
   -- The project engine can still be compiling after LSP initialization.
   local uri = vim.uri_from_bufnr(buf)
   local params = { textDocument = { uri = uri }, position = { line = 3, character = 17 } }

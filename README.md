@@ -328,9 +328,12 @@ The locked `beamPackages.expert` (0.2.6) runs as `expert --stdio`. The Nix
 wrapper starts the release but still needs a transport argument. Neovim clears
 `ELIXIR_ERL_OPTIONS`, `ERL_AFLAGS`, `ERL_FLAGS` and `ERL_ZFLAGS` for Expert
 only, matching the upstream launcher's isolation from editor VM options.
-Inside a Nix shell (`IN_NIX_SHELL`), Expert inherits the editor's PATH without
-running a login shell that could put version manager shims ahead of Elixir,
-Mix and Erlang/OTP. Other language servers keep their normal shell.
+In a Nix shell, Expert skips the login shell. If the PATH contains a Nix
+directory with both Mix and Elixir and a Nix directory with Erlang, Expert
+puts the first matching directories ahead of version manager shims. This also
+works without `IN_NIX_SHELL` when `mix` resolves directly into the Nix store.
+The editor's PATH and formatter stay unchanged. Nix Mix can work even with a
+broken `elixir` shim because its script names the interpreter directly.
 
 Start Neovim in the project's development environment with Elixir, Erlang/OTP,
 Mix and project dependencies available. The wrapped editor puts its own Expert

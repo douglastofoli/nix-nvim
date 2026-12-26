@@ -131,7 +131,7 @@ in {
           cat > mix.exs <<'EOF'
           defmodule Sample.MixProject do
             use Mix.Project
-            def project, do: [app: :sample, version: "0.1.0"]
+            def project, do: [app: :sample, version: "0.1.0", elixir: "~> 1.20.0"]
           end
           EOF
           cat > lib/sample.ex <<'EOF'
@@ -152,6 +152,14 @@ in {
           # A login shell must not replace the devShell toolchain.
           export IN_NIX_SHELL=pure
           export SHELL=${pkgs.runtimeShell}
+          # Nix Mix still works when the engine would pick broken shims.
+          mkdir "$HOME/shims"
+          for tool in elixir erl; do
+            printf '#!%s\nexit 126\n' "${pkgs.runtimeShell}" > "$HOME/shims/$tool"
+            chmod +x "$HOME/shims/$tool"
+          done
+          export PATH="$HOME/shims:$PATH"
+          mix format --check-formatted lib/sample.ex
           # Incompatible editor VM options must not reach Expert.
           ERL_FLAGS='+S invalid' nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
             lib/sample.ex -c "lua dofile('${./expert-test.lua}')"
