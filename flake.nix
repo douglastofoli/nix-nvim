@@ -19,19 +19,15 @@
       import-tree,
       ...
     }:
-    flake-parts.lib.mkFlake { inherit inputs; } (
-      import-tree ./modules
-      // {
-        systems = [
-          "x86_64-linux"
-          "aarch64-linux"
-          "x86_64-darwin"
-          "aarch64-darwin"
-        ];
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ (import-tree ./modules) ];
+      systems = [
+        "x86_64-linux"
+        "aarch64-linux"
+        "x86_64-darwin"
+        "aarch64-darwin"
+      ];
 
-        perSystem = _: { };
-
-        flake.overlays.default = import ./overlay.nix self;
-      }
-    );
+      flake.overlays.default = import ./overlay.nix self;
+    };
 }
