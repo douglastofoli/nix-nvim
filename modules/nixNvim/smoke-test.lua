@@ -63,6 +63,20 @@ local ok, err = xpcall(function()
       check_pickers()
     end
   end
+  if vim.tbl_contains(plugins, "neotest")
+    and vim.tbl_contains(plugins, "elixir-tools-nvim")
+    and vim.tbl_contains(plugins, "which-key-nvim")
+  then
+    local expected = { mn = "Neotest", mf = "Neotest", mt = "Mix", mT = "Mix" }
+    for _, ft in ipairs({ "elixir", "eelixir", "heex" }) do
+      vim.cmd("enew!")
+      vim.bo.filetype = ft
+      for key, runner in pairs(expected) do
+        local map = vim.fn.maparg(vim.g.mapleader .. key, "n", false, true)
+        assert(vim.startswith(map.desc or "", runner), ft .. ": expected " .. runner .. " on " .. key)
+      end
+    end
+  end
   assert(type(vim.lsp.config) == "table", "Neovim 0.11 LSP API required")
 end, debug.traceback)
 if not ok then
