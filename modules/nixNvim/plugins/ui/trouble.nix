@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.ui.trouble = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "trouble-nvim" ];
+    pluginNames = ["trouble-nvim"];
 
     extraLua = ''
       require("trouble").setup({})

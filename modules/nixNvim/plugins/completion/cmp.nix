@@ -1,7 +1,6 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.completion.cmp = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
@@ -38,7 +37,7 @@
           preset = "default",
 
           ["<C-space>"] = { "show", "show_documentation", "hide_documentation" },
-          
+
           ["<C-j>"] = {
             "select_next",
             "snippet_forward",
@@ -50,7 +49,7 @@
             "snippet_backward",
             "fallback",
           },
-          
+
           ["<C-y>"] = { "accept", "fallback" },
           ["<C-e>"] = { "hide", "fallback" },
         },

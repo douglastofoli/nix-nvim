@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.navigation.project = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "project-nvim" ];
+    pluginNames = ["project-nvim"];
 
     # nixpkgs uses DrKJeff16/project.nvim (module is "project", not "project_nvim")
     extraLua = ''

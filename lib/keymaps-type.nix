@@ -1,7 +1,6 @@
 # Shared keymaps submodule type. Used by options.nix (flake.nixNvim.keymaps) and plugin.nix (per-plugin keymaps).
 # Sections: nnoremap, inoremap, vnoremap, snoremap, nmap, imap, vmap, smap.
-{ lib }:
-let
+{lib}: let
   keymapEntry = lib.types.submodule {
     options = {
       lhs = lib.mkOption {
@@ -20,7 +19,7 @@ let
       };
       opts = lib.mkOption {
         type = lib.types.attrsOf lib.types.anything;
-        default = { };
+        default = {};
         description = "Extra options for vim.keymap.set (e.g. desc, silent).";
       };
     };
@@ -56,21 +55,20 @@ let
     options =
       lib.genAttrs sections (
         name:
-        lib.mkOption {
-          type = keymapSection;
-          default = [ ];
-          description = "Keymaps for ${name}.";
-        }
+          lib.mkOption {
+            type = keymapSection;
+            default = [];
+            description = "Keymaps for ${name}.";
+          }
       )
       // {
         whichKeyGroups = lib.mkOption {
           type = lib.types.listOf whichKeyGroupEntry;
-          default = [ ];
+          default = [];
           description = "Which-key group labels (require which-key).";
         };
       };
   };
-in
-{
+in {
   inherit keymapsSubmodule sections;
 }

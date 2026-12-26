@@ -243,6 +243,13 @@ The flake also exposes:
 - `checks.<system>.statix` (Nix anti-pattern linting)
 - `checks.<system>.formatting` (Alejandra formatting check)
 
+Conform formats Nix buffers on save with Alejandra, the same formatter used
+by CI. Both the formatting and deadnix checks include every `.nix` file under
+`modules/` and `lib/` recursively. Stage new files so the flake can see them.
+Statix checks `modules/nixNvim/`.
+
+To format both trees locally, run `alejandra modules lib` in the development shell.
+
 Run all checks with:
 
 ```bash

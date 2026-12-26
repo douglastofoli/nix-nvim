@@ -1,11 +1,10 @@
-{ config, ... }:
-{
+{config, ...}: {
   flake.nixNvimModules.plugins.ui.lualine = {
-    imports = [ config.flake.nixNvimModules.plugin ];
+    imports = [config.flake.nixNvimModules.plugin];
 
     enable = true;
 
-    pluginNames = [ "lualine-nvim" ];
+    pluginNames = ["lualine-nvim"];
 
     extraLua = ''
       require("lualine").setup({
