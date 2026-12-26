@@ -23,7 +23,7 @@ local ok, err = xpcall(function()
       assert(location.uri == uri and location.range.start.line == 2, vim.inspect(result))
       return
     end
-    local failure = request_error or (reply and reply.err)
+    local failure = request_error or (reply and reply.err) or (not reply and "request rejected")
     last = failure and vim.inspect(failure) or "empty result"
     last_error = failure and last or last_error
     if client:is_stopped() then
@@ -43,7 +43,7 @@ if not ok then
       for line in io.lines(path) do
         if line:match("%[error%]") or line:match("Engine ") or line:match("failed") then
           if not line:find("engine_meta:", 1, true) then
-            table.insert(lines, line:gsub("/%S+", "<path>"):sub(1, 240))
+            table.insert(lines, line:gsub("%f[/]/%S+/%S+", "<path>"):sub(1, 240))
           end
         end
       end

@@ -141,14 +141,13 @@ in {
             def run, do: greeting()
           end
           EOF
-          # Compile the bundled engine offline before timing definition requests.
-          version=${pkgs.beamPackages.expert.version}
-          priv=${pkgs.beamPackages.expert}/lib/xp_expert-$version/priv
-          cache=$(elixir -e 'IO.puts(:filename.basedir(:user_cache, ~c"expert"))')
-          set -o pipefail
-          MIX_ENV=prod elixir "$priv/build_engine.exs" \
-            --source-path "$priv/engine_source/apps/engine" \
-            --vsn "$version" --cache-dir "$cache" | sed "/^engine_meta:/d"
+          # Expert decodes a base64 runtime probe with stderr merged into stdout.
+          # Elixir's Latin-1 warning corrupts that response in the build sandbox.
+          export LC_ALL=${
+            if pkgs.stdenv.isDarwin
+            then "en_US.UTF-8"
+            else "C.UTF-8"
+          }
 
           # A login shell must not replace the devShell toolchain.
           export IN_NIX_SHELL=pure
