@@ -84,6 +84,11 @@ in {
         ;
     };
 
+    # Check the shipped bindings before downstream modules reuse any freed keys.
+    defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
+    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
+    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
+
     neovim =
       pkgs.runCommand cfg.packageName
       {
@@ -110,14 +115,15 @@ in {
   in
     mkIf cfg.enable {
       checks = {
-        smoke-test = pkgs.runCommand "nvim-smoke-test" {buildInputs = [neovim pkgs.git];} ''
-          export HOME=$(mktemp -d)
-          export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
-          # project.nvim creates its history directory non-recursively.
-          nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
-            -c "lua dofile('${./smoke-test.lua}')"
-          touch $out
-        '';
+        smoke-test = assert lib.assertMsg (redundantAliases == []) "Redundant Snacks mappings: ${lib.concatStringsSep ", " redundantAliases}";
+          pkgs.runCommand "nvim-smoke-test" {buildInputs = [neovim pkgs.git];} ''
+            export HOME=$(mktemp -d)
+            export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
+            # project.nvim creates its history directory non-recursively.
+            nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+              -c "lua dofile('${./smoke-test.lua}')"
+            touch $out
+          '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
         health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true

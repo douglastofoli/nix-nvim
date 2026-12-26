@@ -1,3 +1,42 @@
+local function check_pickers()
+  local launch = vim.fn.getcwd()
+  local current = vim.fn.tempname()
+  local root = vim.fn.tempname()
+  vim.fn.mkdir(current, "p")
+  vim.fn.mkdir(root, "p")
+  vim.api.nvim_buf_set_name(0, root .. "/example.txt")
+  vim.api.nvim_set_current_dir(current)
+
+  local picker, project = Snacks.picker, package.loaded.project
+  local detected = root
+  package.loaded.project = { get_project_root = function() return detected end }
+  local calls
+  Snacks.picker = {}
+  for _, name in ipairs({ "buffers", "files", "recent" }) do
+    Snacks.picker[name] = function(opts)
+      table.insert(calls, { name, (opts and opts.cwd) or vim.fn.getcwd() })
+    end
+  end
+
+  local function check(key, name, cwd)
+    local map = vim.fn.maparg(vim.g.mapleader .. key, "n", false, true)
+    assert(type(map.callback) == "function", "Missing picker mapping: " .. key)
+    calls = {}
+    map.callback()
+    assert(vim.deep_equal(calls, { { name, cwd } }), key .. ": unexpected picker calls " .. vim.inspect(calls))
+  end
+
+  check("bl", "buffers", current)
+  check("sf", "files", current)
+  check("fr", "recent", current)
+  check("ff", "files", root)
+  detected = nil
+  check("ff", "files", launch)
+
+  Snacks.picker, package.loaded.project = picker, project
+  vim.api.nvim_set_current_dir(launch)
+end
+
 local ok, err = xpcall(function()
   assert(vim.v.errmsg == "", vim.v.errmsg)
   -- Only check enabled components: downstream flakes may disable plugins.
@@ -16,13 +55,7 @@ local ok, err = xpcall(function()
       assert(package.loaded[module], module .. " was not initialized")
     end
     if plugin == "snacks-nvim" then
-      for _, key in ipairs({ "bl", "sf", "fr", "ff" }) do
-        local map = vim.fn.maparg(vim.g.mapleader .. key, "n", false, true)
-        assert(type(map.callback) == "function", "Missing picker mapping: " .. key)
-      end
-      for _, key in ipairs({ "sb", "bb", "pf", "pr" }) do
-        assert(vim.fn.maparg(vim.g.mapleader .. key, "n") == "", "Redundant picker mapping: " .. key)
-      end
+      check_pickers()
     end
   end
   assert(type(vim.lsp.config) == "table", "Neovim 0.11 LSP API required")
