@@ -141,13 +141,24 @@ in {
             def run, do: greeting()
           end
           EOF
+          # Expert decodes a base64 runtime probe with stderr merged into stdout.
+          # Elixir's Latin-1 warning corrupts that response in the build sandbox.
+          export LC_ALL=${
+            if pkgs.stdenv.isDarwin
+            then "en_US.UTF-8"
+            else "C.UTF-8"
+          }
+
+          # A login shell must not replace the devShell toolchain.
+          export IN_NIX_SHELL=pure
+          export SHELL=${pkgs.runtimeShell}
           # Incompatible editor VM options must not reach Expert.
           ERL_FLAGS='+S invalid' nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
             lib/sample.ex -c "lua dofile('${./expert-test.lua}')"
           touch $out
         '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
-        health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim];} ''
+        health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim pkgs.git];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
           touch $out
         '';

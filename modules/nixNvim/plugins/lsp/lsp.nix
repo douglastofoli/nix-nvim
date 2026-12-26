@@ -33,6 +33,8 @@
         ERL_AFLAGS = "";
         ERL_FLAGS = "";
         ERL_ZFLAGS = "";
+        # Expert 0.2.6 otherwise asks a login shell to rebuild the devShell PATH.
+        SHELL = lib.mkLuaInline ''vim.env.IN_NIX_SHELL and "" or nil'';
       };
       cmd = [
         "expert"
