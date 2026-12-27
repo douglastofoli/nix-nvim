@@ -5,17 +5,10 @@
 }: let
   inherit (lib) mkIf getAttr;
 in {
-  perSystem = {
-    pkgs,
-    inputs',
-    ...
-  }: let
+  perSystem = {pkgs, ...}: let
     cfg = config.flake.nixNvim;
-    pkgsStable =
-      inputs'.nixpkgs-stable.legacyPackages
-          or (throw "nixpkgs-stable input required for nvim-treesitter");
-
-    treesitter = pkgsStable.vimPlugins.nvim-treesitter;
+    # Same nixpkgs revision as Neovim so parsers and queries match the editor ABI.
+    treesitter = pkgs.vimPlugins.nvim-treesitter;
     selectedParsers = map (parser: getAttr parser treesitter.builtGrammars) cfg.treesitter.grammars;
     withParsers =
       if cfg.treesitter.withAllGrammars
@@ -24,25 +17,11 @@ in {
       then treesitter
       else treesitter.withPlugins (_: selectedParsers);
 
-    # Neovim 0.13 dropped all=false. Request capture lists explicitly and
-    # unwrap them in the legacy plugin until we migrate off its configs API.
-    compatibleTreesitter = withParsers.overrideAttrs (old: {
-      postPatch =
-        (old.postPatch or "")
-        + ''
-          substituteInPlace lua/nvim-treesitter/query_predicates.lua \
-            --replace-fail 'all = false' 'all = true' \
-            --replace-fail 'local node = match[pred[2]]' 'local node = (match[pred[2]] or {})[1]' \
-            --replace-fail 'local node = match[capture_id]' 'local node = (match[capture_id] or {})[1]' \
-            --replace-fail 'local node = match[id]' 'local node = (match[id] or {})[1]'
-        '';
-    });
-
     plugins =
       map (
         name:
           if name == "nvim-treesitter"
-          then compatibleTreesitter
+          then withParsers
           else getAttr name pkgs.vimPlugins
       )
       cfg.pluginNames;
