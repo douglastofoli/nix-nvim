@@ -1,0 +1,71 @@
+name: Update flake.lock
+
+on:
+  schedule:
+    # Weekly on Monday at 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-flake-lock
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: cachix/install-nix-action@v27
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            substituters = https://cache.nixos.org/ https://nix-community.cachix.org
+            trusted-public-keys = cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
+
+      - name: Update flake inputs
+        id: update
+        run: |
+          nix flake update
+          if git diff --quiet -- flake.lock; then
+            echo "flake.lock is already up to date"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "flake.lock changed"
+            git --no-pager diff -- flake.lock
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # PRs opened with the default GITHUB_TOKEN do not trigger on: pull_request
+      # workflows, so gate the update here before opening or updating the PR.
+      - name: Flake check
+        if: steps.update.outputs.changed == 'true'
+        run: nix flake check --print-build-logs
+
+      - name: Create or update pull request
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "chore: update flake.lock"
+          title: "chore: update flake.lock"
+          body: |
+            Automated `nix flake update`.
+
+            This pull request was opened by the [Update flake.lock](https://github.com/${{ github.repository }}/actions/workflows/update-flake-lock.yml) workflow.
+            `nix flake check --print-build-logs` passed in that workflow before this PR was created or updated.
+
+            Review the lockfile diff, then merge if the updated inputs look acceptable.
+          branch: chore/update-flake-lock
+          delete-branch: true
+          add-paths: |
+            flake.lock
