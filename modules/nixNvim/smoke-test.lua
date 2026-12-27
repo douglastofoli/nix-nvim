@@ -50,9 +50,15 @@ local function check_completion_docs()
   vim.api.nvim_buf_delete(buf, { force = true })
 end
 
+local function uses_treesitter_indent()
+  return vim.bo.indentexpr:find("nvim%-treesitter") ~= nil
+end
+
 local function check_treesitter()
   assert(package.loaded["nvim-treesitter"], "nvim-treesitter was not initialized")
   assert(package.loaded["nvim-treesitter.configs"] == nil, "legacy nvim-treesitter.configs should not load")
+  assert(vim.treesitter.query.get("lua", "indents"), "Expected Lua indents query")
+  assert(vim.treesitter.query.get("vim", "indents") == nil, "Vim should not ship an indents query")
 
   vim.cmd("enew!")
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "local answer = 42" })
@@ -62,7 +68,21 @@ local function check_treesitter()
   local parser = assert(vim.treesitter.get_parser(buf, "lua"), "Missing Lua Tree-sitter parser")
   parser:parse()
   assert(vim.treesitter.highlighter.active[buf], "Tree-sitter highlighting did not start for Lua")
-  assert(vim.bo.indentexpr:find("nvim%-treesitter"), "Tree-sitter indentexpr was not set")
+  assert(uses_treesitter_indent(), "Tree-sitter indentexpr was not set for Lua")
+
+  vim.cmd("enew!")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "function Foo()", "  echo 1", "endfunction" })
+  vim.bo.filetype = "vim"
+  buf = vim.api.nvim_get_current_buf()
+  parser = assert(vim.treesitter.get_parser(buf, "vim"), "Missing Vim Tree-sitter parser")
+  parser:parse()
+  assert(vim.treesitter.highlighter.active[buf], "Tree-sitter highlighting did not start for Vim")
+  assert(not uses_treesitter_indent(), "Vim has no indents query; Tree-sitter indentexpr must stay unset")
+
+  vim.bo.filetype = "lua"
+  assert(uses_treesitter_indent(), "Tree-sitter indentexpr was not restored for Lua")
+  vim.bo.filetype = "vim"
+  assert(not uses_treesitter_indent(), "Switching from Lua to Vim left a stale Tree-sitter indentexpr")
 end
 
 local ok, err = xpcall(function()
