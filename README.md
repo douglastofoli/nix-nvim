@@ -20,7 +20,7 @@ A configurable Neovim derivation for Nix and NixOS, built with [flake-parts](htt
 ## Requirements
 
 - Nix with flakes enabled
-- Inputs: `nixpkgs`, `nixpkgs-stable` (optional; used for nvim-treesitter withAllGrammars), `flake-parts`, `import-tree` (declared in the flake)
+- Inputs: `nixpkgs`, `flake-parts`, `import-tree` (declared in the flake). Neovim, `nvim-treesitter`, and Tree-sitter grammars all come from the locked `nixpkgs` (`nixos-unstable`) revision.
 
 ## Quick start
 

@@ -11,10 +11,40 @@
     ];
 
     extraLua = ''
-      require("nvim-treesitter.configs").setup({
-        highlight = { enable = true },
-        indent = { enable = true },
+      -- nvim-treesitter main no longer exposes configs.setup. Highlighting is
+      -- started by Neovim; indentation still comes from the plugin.
+      require("nvim-treesitter")
+
+      local function start_treesitter(bufnr)
+        if not vim.api.nvim_buf_is_valid(bufnr) or not vim.api.nvim_buf_is_loaded(bufnr) then
+          return
+        end
+
+        local ft = vim.bo[bufnr].filetype
+        if ft == "" then
+          return
+        end
+
+        local lang = vim.treesitter.language.get_lang(ft)
+        if not lang then
+          return
+        end
+
+        if pcall(vim.treesitter.start, bufnr, lang) then
+          vim.bo[bufnr].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+      end
+
+      vim.api.nvim_create_autocmd("FileType", {
+        group = vim.api.nvim_create_augroup("nix_nvim_treesitter", { clear = true }),
+        callback = function(args)
+          start_treesitter(args.buf)
+        end,
       })
+
+      for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+        start_treesitter(bufnr)
+      end
 
       require("treesitter-context").setup({
         enable = true,

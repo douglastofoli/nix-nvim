@@ -50,6 +50,21 @@ local function check_completion_docs()
   vim.api.nvim_buf_delete(buf, { force = true })
 end
 
+local function check_treesitter()
+  assert(package.loaded["nvim-treesitter"], "nvim-treesitter was not initialized")
+  assert(package.loaded["nvim-treesitter.configs"] == nil, "legacy nvim-treesitter.configs should not load")
+
+  vim.cmd("enew!")
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, { "local answer = 42" })
+  vim.bo.filetype = "lua"
+
+  local buf = vim.api.nvim_get_current_buf()
+  local parser = assert(vim.treesitter.get_parser(buf, "lua"), "Missing Lua Tree-sitter parser")
+  parser:parse()
+  assert(vim.treesitter.highlighter.active[buf], "Tree-sitter highlighting did not start for Lua")
+  assert(vim.bo.indentexpr:find("nvim%-treesitter"), "Tree-sitter indentexpr was not set")
+end
+
 local ok, err = xpcall(function()
   assert(vim.v.errmsg == "", vim.v.errmsg)
   -- Only check enabled components: downstream flakes may disable plugins.
@@ -59,12 +74,15 @@ local ok, err = xpcall(function()
     ["telescope-nvim"] = "telescope",
     ["nvim-dap"] = "dap",
     ["nvim-dap-ui"] = "dapui",
-    ["nvim-treesitter"] = "nvim-treesitter.configs",
+    ["nvim-treesitter"] = "nvim-treesitter",
     ["nvim-cmp"] = "cmp",
   }
   local plugins = vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)
   if vim.tbl_contains(plugins, "blink-cmp") and vim.tbl_contains(plugins, "nvim-treesitter") then
     check_completion_docs()
+  end
+  if vim.tbl_contains(plugins, "nvim-treesitter") then
+    check_treesitter()
   end
   for _, plugin in ipairs(plugins) do
     if plugin == "conform-nvim" then
