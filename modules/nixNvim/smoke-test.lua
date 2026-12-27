@@ -37,6 +37,21 @@ local function check_pickers()
   vim.api.nvim_set_current_dir(launch)
 end
 
+local function check_diagnostic_jumps()
+  local jump, open_float = vim.diagnostic.jump, vim.diagnostic.open_float
+  local buf = vim.api.nvim_get_current_buf()
+  for key, count in pairs({ ["[d"] = -1, ["]d"] = 1 }) do
+    local options, float
+    vim.diagnostic.jump = function(opts) options = opts end
+    vim.diagnostic.open_float = function(opts) float = opts end
+    vim.fn.maparg(key, "n", false, true).callback()
+    assert(options and options.count == count, key .. ": wrong diagnostic direction")
+    options.on_jump({}, buf)
+    assert(vim.deep_equal(float, { bufnr = buf, scope = "cursor", focus = false }), key .. ": unexpected float")
+  end
+  vim.diagnostic.jump, vim.diagnostic.open_float = jump, open_float
+end
+
 local function check_completion_docs()
   local buf = vim.api.nvim_create_buf(false, true)
   require("blink.cmp.lib.window.docs").render_detail_and_documentation({
@@ -67,6 +82,9 @@ local ok, err = xpcall(function()
     check_completion_docs()
   end
   for _, plugin in ipairs(plugins) do
+    if plugin == "nvim-lspconfig" then
+      check_diagnostic_jumps()
+    end
     if plugin == "conform-nvim" then
       local formatters = require("conform").formatters_by_ft.nix
       assert(vim.deep_equal(formatters, { "alejandra" }), "Nix formatting must match CI")

@@ -64,6 +64,17 @@
     })
   '';
 
+  diagnosticJump = count: ''
+    function()
+      vim.diagnostic.jump({
+        count = ${toString count},
+        on_jump = function(_, bufnr)
+          vim.diagnostic.open_float({ bufnr = bufnr, scope = "cursor", focus = false })
+        end,
+      })
+    end
+  '';
+
   serverNames = builtins.attrNames servers;
   managedPackages = lib.filter (p: p != null) (map (name: servers.${name}.packageName) serverNames);
   lspConfigLua = lib.concatStringsSep "\n\n" (map (name: mkServerConfigLua name servers.${name}) serverNames);
@@ -138,12 +149,12 @@ in {
         }
         {
           lhs = "[d";
-          rhsLua = "vim.diagnostic.goto_prev";
+          rhsLua = diagnosticJump (-1);
           opts = {desc = "Prev diagnostic";};
         }
         {
           lhs = "]d";
-          rhsLua = "vim.diagnostic.goto_next";
+          rhsLua = diagnosticJump 1;
           opts = {desc = "Next diagnostic";};
         }
       ];
