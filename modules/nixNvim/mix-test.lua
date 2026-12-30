@@ -172,6 +172,25 @@ local ok, err = xpcall(function()
   vim.api.nvim_win_close(output_window(), false)
   assert_revealed(failing)
 
+  -- A running command keeps its window; the failure gets a second split.
+  failing = start_failing()
+  os.remove(root .. "/gate")
+  press("mt")
+  local busy_win = assert(output_window())
+  local busy = vim.api.nvim_win_get_buf(busy_win)
+  vim.fn.writefile({}, root .. "/gate_fail")
+  wait_for("the failure to show", function()
+    return #vim.fn.win_findbuf(failing) == 1
+  end)
+  assert_editing()
+  assert(vim.api.nvim_win_get_buf(busy_win) == busy and running(busy), "The running command lost its window")
+  assert(splits() == 3, "Expected a second output split")
+  vim.api.nvim_win_close(vim.fn.win_findbuf(failing)[1], false)
+  vim.fn.writefile({}, root .. "/gate")
+  wait_for("the running command to finish", function()
+    return not running(busy)
+  end)
+
   -- Closing the split and running again does not pile buffers up.
   for _ = 1, 2 do
     vim.api.nvim_win_close(output_window(), false)
