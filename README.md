@@ -226,7 +226,7 @@ The check runs:
 HOME=$(mktemp -d) nvim --headless -c "lua assert(true, 'init ok')" -c "qa"
 ```
 
-A fresh `$HOME` is used so no user config interferes. The derivation succeeds if `nvim` exits with code 0, and fails (with Lua errors printed to stderr) if anything in the init chain throws. You can also run all checks — including the smoke test — with:
+The same run is repeated for each enabled `vi`/`vim` alias. A fresh `$HOME` is used for each one so no user config interferes. The derivation succeeds if every run exits with code 0, and fails (with Lua errors printed to stderr) if anything in the init chain throws. You can also run all checks — including the smoke test — with:
 
 ```bash
 nix flake check
