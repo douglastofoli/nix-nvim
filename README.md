@@ -293,6 +293,7 @@ session if the initial buffer is empty. Otherwise an empty start shows the
 dashboard. Opening a file explicitly skips restoration. Headless runs skip
 automatic session handling. On exit, Persistence saves when at least one named
 file buffer is present. Sessions record editor state. Save file edits separately.
+Terminals are left out, so restoring a session never starts a program again.
 
 | Keys after Space | Action |
 |---|---|

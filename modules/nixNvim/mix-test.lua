@@ -178,6 +178,29 @@ local ok, err = xpcall(function()
     return failure ~= nil
   end)
   vim.notify = notify
+
+  -- A saved session must not bring a Mix terminal back: only the program name
+  -- is kept, so restoring it would run the default task.
+  local file = root .. "/test/sample_test.exs"
+  vim.cmd.edit(vim.fn.fnameescape(file))
+  vim.api.nvim_exec_autocmds("UIEnter", {}) -- persistence is set up here
+  press("mc")
+  finished()
+  require("persistence").save()
+  vim.cmd("silent! %bwipeout!")
+  local started = 0
+  vim.api.nvim_create_autocmd("TermOpen", {
+    callback = function()
+      started = started + 1
+    end,
+  })
+  require("persistence").load()
+  assert(vim.fn.bufexists(file) == 1, "The edited file was not restored")
+  assert(started == 0, "Restoring the session started a terminal")
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    local name = vim.api.nvim_buf_get_name(buf)
+    assert(not vim.startswith(name, "term://"), "Restored a terminal: " .. name)
+  end
 end, debug.traceback)
 
 if not ok then

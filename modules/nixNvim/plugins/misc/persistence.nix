@@ -9,6 +9,9 @@
       do
         local session = require("persistence")
         local stdin = false
+        -- A saved terminal keeps only its program name, so restoring a Mix split
+        -- would run the default task.
+        vim.opt.sessionoptions:remove("terminal")
         vim.api.nvim_create_autocmd("StdinReadPre", {
           once = true,
           callback = function() stdin = true end,
