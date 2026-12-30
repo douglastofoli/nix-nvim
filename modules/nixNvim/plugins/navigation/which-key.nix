@@ -72,13 +72,6 @@
 
         # Git (g = group; gitsigns: n/p hunk nav, h preview, S stage, u undo, b blame, d diff, R reset)
         {
-          lhs = "<leader>gs";
-          rhsLua = "function() local oil = NixNvim.safe_require('oil'); if oil then oil.toggle_float() end end";
-          opts = {
-            desc = "File explorer (float)";
-          };
-        }
-        {
           lhs = "<leader>ge";
           rhsLua = "function() local oil = NixNvim.safe_require('oil'); if oil then oil.open() end end";
           opts = {
