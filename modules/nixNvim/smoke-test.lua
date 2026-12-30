@@ -140,7 +140,7 @@ local ok, err = xpcall(function()
     and vim.tbl_contains(plugins, "elixir-tools-nvim")
     and vim.tbl_contains(plugins, "which-key-nvim")
   then
-    local expected = { mn = "Neotest", mf = "Neotest", mt = "Mix", mT = "Mix", mc = "Mix" }
+    local expected = { mn = "Neotest", mf = "Neotest", mt = "Mix", mT = "Mix", mc = "Mix", mx = "Mix" }
     for _, ft in ipairs({ "elixir", "eelixir", "heex" }) do
       vim.cmd("enew!")
       vim.bo.filetype = ft

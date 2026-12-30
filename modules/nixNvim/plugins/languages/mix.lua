@@ -62,4 +62,40 @@ function M.test_at_cursor()
   M.run({ "test", file .. ":" .. vim.api.nvim_win_get_cursor(0)[1] })
 end
 
+-- Choose one of the tasks from `mix help`, project aliases included, and run it.
+function M.pick()
+  local root = project_root()
+  if not root then
+    return
+  end
+  notify("Loading Mix tasks…", vim.log.levels.INFO)
+  vim.system(
+    { "mix", "help" },
+    { cwd = root, text = true },
+    vim.schedule_wrap(function(result)
+      if result.code ~= 0 then
+        notify("mix help failed:\n" .. vim.trim(result.stdout .. result.stderr))
+        return
+      end
+      local tasks = {}
+      for line in vim.gsplit(result.stdout, "\n") do
+        local name, description = line:match("^mix%s+(%S+)%s+#%s*(.*)")
+        if name then
+          table.insert(tasks, { name = name, description = description })
+        end
+      end
+      vim.ui.select(tasks, {
+        prompt = "Mix task",
+        format_item = function(task)
+          return task.name .. "  " .. task.description
+        end,
+      }, function(task)
+        if task then
+          start(root, { task.name })
+        end
+      end)
+    end)
+  )
+end
+
 return M

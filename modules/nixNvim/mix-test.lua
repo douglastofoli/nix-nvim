@@ -121,20 +121,63 @@ local ok, err = xpcall(function()
   assert(exists("ran_second") and not exists("ran_first"), "mT did not run just the test at the cursor")
   assert(not vim.api.nvim_buf_is_valid(compile), "A finished output buffer should be dropped")
 
+  -- mx lists the tasks without blocking, then runs the chosen one.
+  local select, offered, choose = vim.ui.select, nil, nil
+  vim.ui.select = function(items, opts, on_choice)
+    offered, choose = vim.tbl_map(opts.format_item, items), function(name)
+      on_choice(vim.iter(items):find(function(task)
+        return task.name == name
+      end))
+    end
+  end
+  press("mx")
+  assert(offered == nil, "mx should not wait for mix help")
+  wait_for("the task list", function()
+    return offered ~= nil
+  end)
+  vim.ui.select = select
+  local listed = table.concat(offered, "\n")
+  for _, name in ipairs({ "compile", "test", "sample.hello" }) do
+    assert(listed:find("\n" .. name .. "  ", 1, true), "Missing task " .. name .. ":\n" .. listed)
+  end
+  choose("sample.hello")
+  assert_editing()
+  local hello = finished()
+  assert(text(hello):find("hello 100", 1, true), "Missing alias output:\n" .. text(hello))
+  local last = vim.api.nvim_win_call(output_window(), function()
+    return vim.fn.line("w$")
+  end)
+  assert(last == vim.api.nvim_buf_line_count(hello), "The output window did not follow the output")
+
   -- Errors are reported without opening anything.
   local count = #output_buffers()
   local path = vim.env.PATH
   vim.env.PATH = ""
   assert_error("mt", "mix is not available")
+  assert_error("mx", "mix is not available")
   vim.env.PATH = path
 
   local outside = vim.fs.dirname(root) .. "/no project"
   vim.fn.mkdir(outside, "p")
   vim.cmd.edit(vim.fn.fnameescape(outside .. "/loose.ex"))
-  for _, key in ipairs({ "mt", "mT", "mc" }) do
+  for _, key in ipairs({ "mt", "mT", "mc", "mx" }) do
     assert_error(key, "No mix.exs")
   end
   assert(#output_buffers() == count, "A failed command must not open a terminal")
+
+  -- A broken project is reported instead of offering an empty list.
+  vim.fn.writefile({ "defmodule Broken do" }, outside .. "/mix.exs")
+  local notify, failure = vim.notify, nil
+  vim.notify = function(note)
+    if note:find("mix help failed", 1, true) then
+      failure = note
+    end
+  end
+  press("mx")
+  wait_for("the mix help error", function()
+    return failure ~= nil
+  end)
+  vim.notify = notify
 end, debug.traceback)
 
 if not ok then

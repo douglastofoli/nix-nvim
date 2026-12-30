@@ -27,7 +27,7 @@
         vim.keymap.set("n", "<leader>mc", function()
           mix.run({ "compile" })
         end, { buffer = bufnr, desc = "Mix compile" })
-        vim.keymap.set("n", "<leader>mx", "<cmd>Mix<cr>", { buffer = bufnr, desc = "Mix (tasks)" })
+        vim.keymap.set("n", "<leader>mx", mix.pick, { buffer = bufnr, desc = "Mix (tasks)" })
       end
       vim.api.nvim_create_autocmd("FileType", {
         pattern = elixir_ft,
