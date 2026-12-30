@@ -112,6 +112,7 @@ The option `extraLua` exists but is not used when building init; use plugin modu
 └── modules/
     └── nixNvim/
         ├── base.nix           # flake.nixNvimModules.base (baseLua, base keymaps)
+        ├── comment.lua        # gc/gcc on top of built-in commenting (part of baseLua)
         ├── keymaps.nix        # Collects keymaps → extraLuaKeymaps
         ├── options.nix        # options.flake.nixNvim, flake.nixNvimModules
         ├── package.nix        # Builds derivation and devShell (perSystem); init order

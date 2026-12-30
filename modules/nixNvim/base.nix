@@ -1,22 +1,24 @@
 _: {
   config.flake.nixNvim = {
-    baseLua = ''
-      vim.g.mapleader = " "
-      vim.g.maplocalleader = " "
+    baseLua =
+      ''
+        vim.g.mapleader = " "
+        vim.g.maplocalleader = " "
 
-      vim.opt.timeout = true
-      vim.opt.timeoutlen = 500
+        vim.opt.timeout = true
+        vim.opt.timeoutlen = 500
 
-      vim.opt.number = true
-      vim.opt.relativenumber = true
-      vim.opt.termguicolors = true
-      vim.opt.expandtab = true
-      vim.opt.shiftwidth = 2
-      vim.opt.tabstop = 2
-      vim.opt.smartindent = true
+        vim.opt.number = true
+        vim.opt.relativenumber = true
+        vim.opt.termguicolors = true
+        vim.opt.expandtab = true
+        vim.opt.shiftwidth = 2
+        vim.opt.tabstop = 2
+        vim.opt.smartindent = true
 
-      vim.opt.clipboard = "unnamedplus"
-    '';
+        vim.opt.clipboard = "unnamedplus"
+      ''
+      + builtins.readFile ./comment.lua;
 
     keymaps = {
       nnoremap = [
