@@ -208,6 +208,43 @@ local ok, err = xpcall(function()
   end)
   assert(last == vim.api.nvim_buf_line_count(hello), "The output window did not follow the output")
 
+  -- A second mx while loading is ignored, and a list that arrives after the
+  -- user changed buffer or mode is dropped.
+  local selects = 0
+  vim.ui.select = function()
+    selects = selects + 1
+  end
+  local function loads()
+    return #vim.tbl_filter(function(note)
+      return note:find("Loading Mix tasks", 1, true) ~= nil
+    end, notes)
+  end
+  local function assert_dropped(move, back)
+    notes = {}
+    press("mx")
+    press("mx")
+    assert(loads() == 1, "A second mx should be ignored while loading")
+    move()
+    wait_for("the late task list", function()
+      return noted("press <leader>mx again")
+    end)
+    back()
+    assert(selects == 0, "A late task list must not open the picker")
+  end
+  local edited = vim.api.nvim_get_current_buf()
+  assert_dropped(function()
+    vim.cmd.enew()
+  end, function()
+    vim.api.nvim_set_current_buf(edited)
+  end)
+  assert_dropped(function()
+    vim.cmd("normal! v")
+    assert(vim.api.nvim_get_mode().mode == "v", "Expected Visual mode")
+  end, function()
+    vim.cmd("normal! " .. vim.keycode("<Esc>"))
+  end)
+  vim.ui.select = select
+
   -- Errors are reported without opening anything.
   local count = #output_buffers()
   local path = vim.env.PATH
@@ -232,10 +269,14 @@ local ok, err = xpcall(function()
       failure = note
     end
   end
-  press("mx")
-  wait_for("the mix help error", function()
-    return failure ~= nil
-  end)
+  -- The second round shows that a failure clears the loading state.
+  for _ = 1, 2 do
+    failure = nil
+    press("mx")
+    wait_for("the mix help error", function()
+      return failure ~= nil
+    end)
+  end
   vim.notify = notify
 
   -- A saved session must not bring a Mix terminal back: only the program name

@@ -109,40 +109,61 @@ function M.test_at_cursor()
   M.run({ "test", file .. ":" .. vim.api.nvim_win_get_cursor(0)[1] })
 end
 
+local function choose(root, output)
+  local tasks = {}
+  for line in vim.gsplit(output, "\n") do
+    local name, description = line:match("^mix%s+(%S+)%s+#%s*(.*)")
+    if name then
+      table.insert(tasks, { name = name, description = description })
+    end
+  end
+  vim.ui.select(tasks, {
+    prompt = "Mix task",
+    format_item = function(task)
+      return task.name .. "  " .. task.description
+    end,
+  }, function(task)
+    if task then
+      start(root, { task.name })
+    end
+  end)
+end
+
+local loading = false
+
 -- Choose one of the tasks from `mix help`, project aliases included, and run it.
 function M.pick()
+  if loading then
+    return
+  end
   local root = project_root()
   if not root then
     return
   end
+  local buf, mode = vim.api.nvim_get_current_buf(), vim.api.nvim_get_mode().mode
+
+  local function done(result)
+    loading = false
+    if result.code ~= 0 then
+      local output = vim.trim((result.stdout or "") .. (result.stderr or ""))
+      notify("mix help failed (exit " .. result.code .. "):\n" .. output)
+    elseif vim.api.nvim_get_current_buf() ~= buf or vim.api.nvim_get_mode().mode ~= mode then
+      -- A picker opening now could take keys meant for something else.
+      notify("Mix tasks are ready; press <leader>mx again to choose", vim.log.levels.INFO)
+    else
+      choose(root, result.stdout)
+    end
+  end
+
+  loading = true
   notify("Loading Mix tasks…", vim.log.levels.INFO)
-  vim.system(
-    { "mix", "help" },
-    { cwd = root, text = true },
-    vim.schedule_wrap(function(result)
-      if result.code ~= 0 then
-        notify("mix help failed:\n" .. vim.trim(result.stdout .. result.stderr))
-        return
-      end
-      local tasks = {}
-      for line in vim.gsplit(result.stdout, "\n") do
-        local name, description = line:match("^mix%s+(%S+)%s+#%s*(.*)")
-        if name then
-          table.insert(tasks, { name = name, description = description })
-        end
-      end
-      vim.ui.select(tasks, {
-        prompt = "Mix task",
-        format_item = function(task)
-          return task.name .. "  " .. task.description
-        end,
-      }, function(task)
-        if task then
-          start(root, { task.name })
-        end
-      end)
-    end)
-  )
+  -- The timeout keeps a hung command from disabling the mapping for good.
+  local spawned, err =
+    pcall(vim.system, { "mix", "help" }, { cwd = root, text = true, timeout = 120000 }, vim.schedule_wrap(done))
+  if not spawned then
+    loading = false
+    notify("mix help failed: " .. err)
+  end
 end
 
 return M
