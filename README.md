@@ -306,6 +306,7 @@ Terminals are left out, so restoring a session never starts a program again.
 | `sg` / `sw` / `st` | Live grep / word under cursor / TODO comments |
 | `bl` | List buffers |
 | `sh` / `sr` | Help tags / resume last picker |
+| `gs` | Git status |
 | `Ss` / `Sr` / `Sl` / `Sd` | Save / restore current directory / select session / skip automatic save on exit |
 | `h` | Open dashboard |
 | `xx` / `xd` / `xq` / `xl` | Trouble workspace diagnostics / current buffer / quickfix / location list |
