@@ -75,7 +75,8 @@ local ok, err = xpcall(function()
   vim.o.columns = 200
   vim.cmd.edit(vim.fn.fnameescape(root .. "/test/sample_test.exs"))
   local editor = vim.api.nvim_get_current_win()
-  -- project.nvim moves into the project on open; Mix must not depend on that.
+  -- project.nvim moves to a repository root, which need not be the Mix project;
+  -- Mix must not depend on the current directory.
   vim.cmd.cd(vim.fn.fnameescape(vim.fs.dirname(root)))
 
   local function assert_editing()

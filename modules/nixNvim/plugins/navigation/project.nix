@@ -10,7 +10,9 @@
     extraLua = ''
       vim.fn.mkdir(vim.fn.stdpath("data"), "p")
       require("project").setup({
-        patterns = { ".git", "_darcs", ".hg", ".bzr", ".svn", "Makefile", "package.json", "mix.exs" },
+        -- Version control markers only: project.nvim picks the nearest directory
+        -- with any marker, so nested app files would move out of the repository.
+        patterns = { ".git", "_darcs", ".hg", ".bzr", ".svn" },
         lsp = { enabled = true, use_pattern_matching = true },
       })
     '';
