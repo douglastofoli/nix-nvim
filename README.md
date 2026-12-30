@@ -80,7 +80,7 @@ The devShell includes the Neovim derivation plus all runtime dependencies (`extr
 Init Lua is assembled in `package.nix` in this order:
 
 1. **baseLua** – Leader, timeout, number/relativenumber, colors, indent (set by `base.nix`)
-2. **extraLuaPlugins** – Concatenated Lua from all enabled plugin modules (set by `plugins-aggregate.nix`)
+2. **extraLuaPlugins** – Lua from all enabled plugin modules, each in its own protected function scope (set by `plugins-aggregate.nix`)
 3. **extraLuaKeymaps** – which-key groups and `vim.keymap.set` calls (set by `keymaps.nix` from global and plugin keymaps)
 4. **extraLuaAutocmds** – Autocmds (e.g. FileType); set by modules like `plugins.misc.autocmd`
 
@@ -227,7 +227,7 @@ The check runs:
 HOME=$(mktemp -d) nvim --headless -c "lua assert(true, 'init ok')" -c "qa"
 ```
 
-The same run is repeated for each enabled `vi`/`vim` alias. A fresh `$HOME` is used for each one so no user config interferes. The derivation succeeds if every run exits with code 0, and fails (with Lua errors printed to stderr) if anything in the init chain throws. You can also run all checks — including the smoke test — with:
+The same run is repeated for each enabled `vi`/`vim` alias. A fresh `$HOME` is used for each one so no user config interferes. The derivation succeeds if every run exits with code 0, and fails (with Lua errors printed to stderr) if anything in the init chain throws, including a [plugin failure](#plugin-loading-failures) that the editor itself recovers from. You can also run all checks — including the smoke test — with:
 
 ```bash
 nix flake check
@@ -239,6 +239,7 @@ This is useful in CI to catch broken plugin setups or Lua errors introduced by n
 
 The flake also exposes:
 
+- `checks.<system>.plugin-isolation` (forces a plugin to fail and checks that the rest of init still runs)
 - `checks.<system>.project` (opens files in temporary repositories and checks the working directory)
 - `checks.<system>.health-check` (runs `:checkhealth` headlessly)
 - `checks.<system>.deadnix` (dead code detection for Nix files)
@@ -272,6 +273,7 @@ nix build .#checks.x86_64-linux.formatting
 - **apps.***system*.**neovim** / **default** – Run Neovim
 - **devShells.***system*.**default** – Shell with `neovim` and runtime deps on PATH
 - **checks.***system*.**smoke-test** – Headless init smoke test
+- **checks.***system*.**plugin-isolation** – A failing plugin does not stop init
 - **checks.***system*.**project** – Project root detection
 - **checks.***system*.**health-check** – Headless `:checkhealth`
 - **checks.***system*.**deadnix** / **statix** / **formatting** – Nix quality gates
@@ -385,10 +387,30 @@ configuration is for tests. Review `:DapShowLog` if startup fails.
 
 ## Plugin loading failures
 
+Each enabled plugin's `extraLua` runs in its own function scope under a
+protected call. A `local` declared by one plugin is not visible to another; use
+a global or `require` to share values. If a snippet raises, init goes on with
+the other plugins, keymaps and autocmds, and an error notification names the
+plugin (its path under `plugins`, such as `debug.dap`) and the cause. The
+messages are also kept in `NixNvim.failures`:
+
+```vim
+:lua =NixNvim.failures
+```
+
+What the failing snippet would have set up after the error is missing, so its
+features and keys may not work until the cause is fixed. Check `pluginNames`,
+then rebuild the package. The smoke, Expert, Mix and project checks fail when
+`NixNvim.failures` is not empty.
+
+Only plugin snippets are isolated. Errors in `baseLua`, keymaps or autocmds
+still stop init, as does a Lua syntax error anywhere, because init is compiled
+as a single file.
+
 Enabled Telescope and DAP components are required during initialization:
-`NixNvim.require_plugin` raises an error with the module name and original cause.
-Their setup errors also propagate. Disabling the owning plugin module still
+`NixNvim.require_plugin` raises an error with the module name and original
+cause, which is reported as above. Disabling the owning plugin module still
 omits its initialization. Cross-plugin keybindings use `NixNvim.safe_require`
-because their target can be disabled independently; failures produce a scheduled
-warning rather than silently doing nothing. Optional Telescope extensions remain
-best-effort. Inspect `:messages`, check `pluginNames`, then rebuild the package.
+because their target can be disabled independently; failures produce a
+scheduled warning rather than silently doing nothing. Optional Telescope
+extensions remain best-effort.
