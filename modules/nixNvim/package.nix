@@ -162,6 +162,57 @@ in {
             lib/sample.ex -c "lua dofile('${./expert-test.lua}')"
           touch $out
         '';
+        mix = pkgs.runCommand "nvim-mix-test" {buildInputs = [neovim pkgs.git pkgs.beamPackages.elixir pkgs.beamPackages.erlang];} ''
+          export HOME=$(mktemp -d)
+          export LC_ALL=${
+            if pkgs.stdenv.isDarwin
+            then "en_US.UTF-8"
+            else "C.UTF-8"
+          }
+          mkdir -p "sample project/test"
+          cat > "sample project/mix.exs" <<'EOF'
+          defmodule Sample.MixProject do
+            use Mix.Project
+            def project, do: [app: :sample, version: "0.1.0", elixir: "~> 1.20", aliases: ["sample.hello": &hello/1]]
+            # Enough output to scroll the terminal.
+            defp hello(_), do: Enum.each(1..100, &IO.puts("hello #{&1}"))
+          end
+          EOF
+          echo "ExUnit.start(exclude: [:fails])" > "sample project/test/test_helper.exs"
+          # The first test holds mix until the editor creates the "gate" file.
+          cat > "sample project/test/sample_test.exs" <<'EOF'
+          defmodule SampleTest do
+            use ExUnit.Case
+
+            test "first" do
+              File.write!("ran_first", "")
+              wait_for_gate()
+              IO.puts("gate opened")
+            end
+
+            test "second" do
+              File.write!("ran_second", "")
+            end
+
+            # Only runs when asked for by line. Fails once "gate_fail" exists.
+            @tag :fails
+            test "third" do
+              wait_for_gate("gate_fail")
+              flunk("boom")
+            end
+
+            defp wait_for_gate(gate \\ "gate") do
+              unless File.exists?(gate) do
+                Process.sleep(50)
+                wait_for_gate(gate)
+              end
+            end
+          end
+          EOF
+          nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+            -c "lua dofile('${./mix-test.lua}')"
+          touch $out
+        '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
         health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim pkgs.git];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
