@@ -98,11 +98,12 @@ in {
         mkdir -p $out/bin
         for f in ${neovim-base}/bin/*; do
           name=$(basename "$f")
-          if [ "$name" = "nvim" ]; then
-            makeWrapper "$f" "$out/bin/nvim" --prefix PATH : "$extraPath"
-          else
-            ln -s "$f" "$out/bin/$name"
-          fi
+          case "$name" in
+            nvim) makeWrapper "$f" "$out/bin/nvim" --prefix PATH : "$extraPath" ;;
+            # The aliases must go through the wrapper above to get extraPath.
+            vi | vim) ln -s nvim "$out/bin/$name" ;;
+            *) ln -s "$f" "$out/bin/$name" ;;
+          esac
         done
       '';
   in
@@ -110,11 +111,14 @@ in {
       checks = {
         smoke-test = assert lib.assertMsg (redundantAliases == []) "Redundant Snacks mappings: ${lib.concatStringsSep ", " redundantAliases}";
           pkgs.runCommand "nvim-smoke-test" {buildInputs = [neovim pkgs.git];} ''
-            export HOME=$(mktemp -d)
             export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
-            # project.nvim creates its history directory non-recursively.
-            nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
-              -c "lua dofile('${./smoke-test.lua}')"
+            for editor in nvim ${lib.optionalString cfg.viAlias "vi"} ${lib.optionalString cfg.vimAlias "vim"}; do
+              echo "smoke test: $editor"
+              export HOME=$(mktemp -d)
+              # project.nvim creates its history directory non-recursively.
+              "${neovim}/bin/$editor" --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+                -c "lua dofile('${./smoke-test.lua}')"
+            done
             touch $out
           '';
         expert = pkgs.runCommand "nvim-expert-test" {buildInputs = [neovim pkgs.git pkgs.beamPackages.elixir pkgs.beamPackages.erlang];} ''
