@@ -1,6 +1,7 @@
 -- Opens real files with the real project.nvim and checks which directory the
 -- editor ends up in. Repository roots win over nested project files.
 local ok, err = xpcall(function()
+  assert(#NixNvim.failures == 0, table.concat(NixNvim.failures, "\n"))
   -- Keep real language servers out: the test controls what attaches.
   vim.lsp.enable({ "expert", "lua_ls", "nil_ls" }, false)
 

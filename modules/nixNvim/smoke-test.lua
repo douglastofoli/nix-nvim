@@ -102,6 +102,7 @@ end
 
 local ok, err = xpcall(function()
   assert(vim.v.errmsg == "", vim.v.errmsg)
+  assert(#NixNvim.failures == 0, table.concat(NixNvim.failures, "\n"))
   -- Only check enabled components: downstream flakes may disable plugins.
   local modules = {
     ["snacks-nvim"] = "snacks",
