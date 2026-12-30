@@ -100,6 +100,48 @@ local function check_treesitter()
   assert(not uses_treesitter_indent(), "Switching from Lua to Vim left a stale Tree-sitter indentexpr")
 end
 
+local function check_commenting()
+  -- Native gc reads the language at the cursor, so parse as a redraw would.
+  local function press(lnum, keys)
+    local parser = vim.treesitter.get_parser(0, nil, { error = false })
+    if parser then
+      parser:parse(true)
+    end
+    vim.api.nvim_win_set_cursor(0, { lnum, #vim.fn.getline(lnum):match("^%s*") })
+    vim.cmd("normal " .. keys)
+  end
+
+  local function check(ft, lines, lnum, keys, commented)
+    vim.cmd("enew!")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    vim.bo.filetype = ft
+    for _, expected in ipairs({ commented, lines }) do
+      press(lnum, keys)
+      local actual = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+      assert(vim.deep_equal(actual, expected), ft .. " " .. keys .. ": got " .. vim.inspect(actual))
+    end
+  end
+
+  for ft, case in pairs({
+    elixir = { { "x = 1", "y = 2" }, { "# x = 1", "# y = 2" } },
+    heex = { { "<p>a</p>", "<p>b</p>" }, { "<%!-- <p>a</p> --%>", "<%!-- <p>b</p> --%>" } },
+    nix = { { "a = 1;", "b = 2;" }, { "# a = 1;", "# b = 2;" } },
+  }) do
+    local lines, commented = case[1], case[2]
+    check(ft, lines, 1, "gcc", { commented[1], lines[2] })
+    check(ft, lines, 1, "Vjgc", commented)
+  end
+
+  -- A HEEx template inside Elixir needs both parsers, which downstream flakes may omit.
+  if vim.treesitter.language.add("elixir") and vim.treesitter.language.add("heex") then
+    local lines = { "def render(assigns) do", '  ~H"""', "  <p>a</p>", "  <p>b</p>", '  """', "end" }
+    local commented = vim.deepcopy(lines)
+    commented[3], commented[4] = "  <%!-- <p>a</p> --%>", "  <%!-- <p>b</p> --%>"
+    check("elixir", lines, 3, "gcc", { lines[1], lines[2], commented[3], lines[4], lines[5], lines[6] })
+    check("elixir", lines, 3, "Vjgc", commented)
+  end
+end
+
 local ok, err = xpcall(function()
   assert(vim.v.errmsg == "", vim.v.errmsg)
   -- Only check enabled components: downstream flakes may disable plugins.
@@ -119,6 +161,7 @@ local ok, err = xpcall(function()
   if vim.tbl_contains(plugins, "nvim-treesitter") then
     check_treesitter()
   end
+  check_commenting()
   for _, plugin in ipairs(plugins) do
     if plugin == "nvim-lspconfig" then
       check_diagnostic_jumps()
