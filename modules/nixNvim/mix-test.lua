@@ -1,0 +1,145 @@
+-- Drives the Elixir <leader>m mappings against a real Mix project. The project
+-- path has a space, and Neovim is started outside of it.
+local TIMEOUT = 120000
+
+local function wait_for(what, predicate)
+  assert(vim.wait(TIMEOUT, predicate, 50), "Timed out waiting for " .. what)
+end
+
+local ok, err = xpcall(function()
+  -- The language server has its own check.
+  vim.lsp.enable("expert", false)
+
+  local root = assert(vim.uv.fs_realpath("sample project"))
+  local function press(key)
+    local map = vim.fn.maparg(vim.g.mapleader .. key, "n", false, true)
+    assert(type(map.callback) == "function", "Missing Lua mapping: " .. key)
+    map.callback()
+  end
+
+  local function exists(name)
+    return vim.uv.fs_stat(root .. "/" .. name) ~= nil
+  end
+
+  local function output_buffers()
+    return vim.tbl_filter(function(buf)
+      return vim.b[buf].nix_nvim_mix == true
+    end, vim.api.nvim_list_bufs())
+  end
+
+  local function output_window()
+    for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+      if vim.b[vim.api.nvim_win_get_buf(win)].nix_nvim_mix then
+        return win
+      end
+    end
+  end
+
+  local function text(buf)
+    return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+  end
+
+  local function running(buf)
+    return vim.fn.jobwait({ vim.b[buf].terminal_job_id }, 0)[1] == -1
+  end
+
+  local exit_status = {}
+  vim.api.nvim_create_autocmd("TermClose", {
+    callback = function(event)
+      exit_status[event.buf] = vim.v.event.status
+    end,
+  })
+
+  -- Wait for the command in the output window and return its buffer.
+  local function finished()
+    local buf = vim.api.nvim_win_get_buf((assert(output_window(), "Mix output is not visible")))
+    local done = vim.wait(TIMEOUT, function()
+      return exit_status[buf] ~= nil
+    end, 50)
+    assert(done, "Timed out waiting for mix to exit:\n" .. text(buf))
+    assert(exit_status[buf] == 0, "mix failed:\n" .. text(buf))
+    -- The output must stay on screen after a successful exit.
+    vim.wait(200)
+    local win = assert(output_window(), "Mix output closed on exit")
+    assert(vim.api.nvim_win_get_buf(win) == buf, "Mix output was replaced on exit")
+    return buf
+  end
+
+  vim.o.columns = 200
+  vim.cmd.edit(vim.fn.fnameescape(root .. "/test/sample_test.exs"))
+  local editor = vim.api.nvim_get_current_win()
+  -- project.nvim moves into the project on open; Mix must not depend on that.
+  vim.cmd.cd(vim.fn.fnameescape(vim.fs.dirname(root)))
+
+  local function assert_editing()
+    assert(vim.api.nvim_get_current_win() == editor, "Focus left the edited file")
+    assert(vim.api.nvim_get_mode().mode == "n", "Editor left Normal mode")
+  end
+
+  local function assert_error(key, message)
+    local notify, notes = vim.notify, {}
+    vim.notify = function(note)
+      table.insert(notes, note)
+    end
+    press(key)
+    vim.notify = notify
+    assert(#notes == 1 and notes[1]:find(message, 1, true), key .. ": " .. vim.inspect(notes))
+  end
+
+  -- mt returns while the tests still wait for the editor.
+  press("mt")
+  assert_editing()
+  local tests = vim.api.nvim_win_get_buf((assert(output_window(), "Mix output is not visible")))
+  wait_for("the test to start", function()
+    return exists("ran_first")
+  end)
+  assert(running(tests), "mix test should still be running")
+  vim.api.nvim_buf_set_lines(0, -1, -1, false, { "# edited while mix runs" })
+  vim.cmd.write()
+
+  -- A second command reuses the window without killing the first one.
+  press("mc")
+  assert_editing()
+  assert(#vim.api.nvim_tabpage_list_wins(0) == 2, "Expected one Mix output window")
+  local compile = finished()
+  assert(compile ~= tests and running(tests), "The running command was stopped")
+
+  vim.fn.writefile({}, root .. "/gate")
+  wait_for("the first command to finish", function()
+    return not running(tests)
+  end)
+  assert(text(tests):find("gate opened", 1, true), "Missing test output:\n" .. text(tests))
+
+  -- mT runs only the test at the cursor, with a space in the file path.
+  for _, name in ipairs({ "ran_first", "ran_second" }) do
+    os.remove(root .. "/" .. name)
+  end
+  vim.fn.search("test \"second\"")
+  press("mT")
+  assert_editing()
+  finished()
+  assert(exists("ran_second") and not exists("ran_first"), "mT did not run just the test at the cursor")
+  assert(not vim.api.nvim_buf_is_valid(compile), "A finished output buffer should be dropped")
+
+  -- Errors are reported without opening anything.
+  local count = #output_buffers()
+  local path = vim.env.PATH
+  vim.env.PATH = ""
+  assert_error("mt", "mix is not available")
+  vim.env.PATH = path
+
+  local outside = vim.fs.dirname(root) .. "/no project"
+  vim.fn.mkdir(outside, "p")
+  vim.cmd.edit(vim.fn.fnameescape(outside .. "/loose.ex"))
+  for _, key in ipairs({ "mt", "mT", "mc" }) do
+    assert_error(key, "No mix.exs")
+  end
+  assert(#output_buffers() == count, "A failed command must not open a terminal")
+end, debug.traceback)
+
+if not ok then
+  io.stderr:write(err .. "\n")
+  vim.cmd("cquit 1")
+else
+  vim.cmd("qa!")
+end
