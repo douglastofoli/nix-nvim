@@ -239,6 +239,7 @@ This is useful in CI to catch broken plugin setups or Lua errors introduced by n
 
 The flake also exposes:
 
+- `checks.<system>.project` (opens files in temporary repositories and checks the working directory)
 - `checks.<system>.health-check` (runs `:checkhealth` headlessly)
 - `checks.<system>.deadnix` (dead code detection for Nix files)
 - `checks.<system>.statix` (Nix anti-pattern linting)
@@ -271,6 +272,7 @@ nix build .#checks.x86_64-linux.formatting
 - **apps.***system*.**neovim** / **default** – Run Neovim
 - **devShells.***system*.**default** – Shell with `neovim` and runtime deps on PATH
 - **checks.***system*.**smoke-test** – Headless init smoke test
+- **checks.***system*.**project** – Project root detection
 - **checks.***system*.**health-check** – Headless `:checkhealth`
 - **checks.***system*.**deadnix** / **statix** / **formatting** – Nix quality gates
 - **overlays.default** – Nixpkgs overlay (use in NixOS as above)
@@ -297,7 +299,7 @@ Terminals are left out, so restoring a session never starts a program again.
 
 | Keys after Space | Action |
 |---|---|
-| `ff` | Find files in the detected project, falling back to the launch directory |
+| `ff` | Find files in the current repository, falling back to the launch directory |
 | `sf` | Find files in the current directory |
 | `fr` / `pp` | Recent files / projects |
 | `sg` / `sw` / `st` | Live grep / word under cursor / TODO comments |
@@ -306,6 +308,14 @@ Terminals are left out, so restoring a session never starts a program again.
 | `Ss` / `Sr` / `Sl` / `Sd` | Save / restore current directory / select session / skip automatic save on exit |
 | `h` | Open dashboard |
 | `xx` / `xd` / `xq` / `xl` | Trouble workspace diagnostics / current buffer / quickfix / location list |
+
+Opening or switching to a file moves the working directory to its repository root, so
+search and sessions cover the whole repository. Only version control markers
+count (`.git`, `_darcs`, `.hg`, `.bzr`, `.svn`): a nested `mix.exs`,
+`package.json` or `Makefile` does not change the directory, not even when a
+language server is rooted there. Opening a file from another repository moves
+to that one. Projects without version control are not detected; use `:cd` to
+choose their directory.
 
 On the dashboard use **f** for files, **r** for recent files, **g** for grep,
 **p** for projects, **s** for sessions (when enabled), **n** for a new file
