@@ -169,7 +169,7 @@ in {
           cat > "sample project/mix.exs" <<'EOF'
           defmodule Sample.MixProject do
             use Mix.Project
-            def project, do: [app: :sample, version: "0.1.0", elixir: "~> 1.20.0", aliases: ["sample.hello": &hello/1]]
+            def project, do: [app: :sample, version: "0.1.0", elixir: "~> 1.20", aliases: ["sample.hello": &hello/1]]
             # Enough output to scroll the terminal.
             defp hello(_), do: Enum.each(1..100, &IO.puts("hello #{&1}"))
           end
