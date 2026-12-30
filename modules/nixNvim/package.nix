@@ -213,6 +213,12 @@ in {
             -c "lua dofile('${./mix-test.lua}')"
           touch $out
         '';
+        project = pkgs.runCommand "nvim-project-test" {buildInputs = [neovim pkgs.git];} ''
+          export HOME=$(mktemp -d)
+          nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+            -c "lua dofile('${./project-test.lua}')"
+          touch $out
+        '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
         health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim pkgs.git];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true
