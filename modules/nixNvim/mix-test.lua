@@ -35,6 +35,13 @@ local ok, err = xpcall(function()
     end
   end
 
+  -- Notifications open floating windows; count only the splits.
+  local function splits()
+    return #vim.tbl_filter(function(win)
+      return vim.api.nvim_win_get_config(win).relative == ""
+    end, vim.api.nvim_tabpage_list_wins(0))
+  end
+
   local function text(buf)
     return table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
   end
@@ -86,6 +93,19 @@ local ok, err = xpcall(function()
     assert(#notes == 1 and notes[1]:find(message, 1, true), key .. ": " .. vim.inspect(notes))
   end
 
+  -- Installed after the file is open: plugins replace vim.notify when loading.
+  local notes, forward = {}, vim.notify
+  vim.notify = function(note, ...)
+    table.insert(notes, note)
+    return forward(note, ...)
+  end
+
+  local function noted(message)
+    return vim.iter(notes):any(function(note)
+      return note:find(message, 1, true) ~= nil
+    end)
+  end
+
   -- mt returns while the tests still wait for the editor.
   press("mt")
   assert_editing()
@@ -100,15 +120,15 @@ local ok, err = xpcall(function()
   -- A second command reuses the window without killing the first one.
   press("mc")
   assert_editing()
-  assert(#vim.api.nvim_tabpage_list_wins(0) == 2, "Expected one Mix output window")
+  assert(splits() == 2, "Expected one Mix output window")
   local compile = finished()
   assert(compile ~= tests and running(tests), "The running command was stopped")
 
   vim.fn.writefile({}, root .. "/gate")
-  wait_for("the first command to finish", function()
-    return not running(tests)
+  wait_for("the hidden command to report", function()
+    return noted("mix test finished")
   end)
-  assert(text(tests):find("gate opened", 1, true), "Missing test output:\n" .. text(tests))
+  assert(not vim.api.nvim_buf_is_valid(tests), "A hidden successful command should be dropped")
 
   -- mT runs only the test at the cursor, with a space in the file path.
   for _, name in ipairs({ "ran_first", "ran_second" }) do
@@ -120,6 +140,45 @@ local ok, err = xpcall(function()
   finished()
   assert(exists("ran_second") and not exists("ran_first"), "mT did not run just the test at the cursor")
   assert(not vim.api.nvim_buf_is_valid(compile), "A finished output buffer should be dropped")
+
+  -- A failure that happens while hidden is reported and put back on screen,
+  -- whether another command took the window or the split was closed.
+  local function start_failing()
+    os.remove(root .. "/gate_fail")
+    notes = {}
+    vim.fn.search("test \"third\"", "w")
+    press("mT")
+    return vim.api.nvim_win_get_buf((assert(output_window(), "Mix output is not visible")))
+  end
+
+  local function assert_revealed(buf)
+    vim.fn.writefile({}, root .. "/gate_fail")
+    wait_for("the failure to show", function()
+      local win = output_window()
+      return noted("failed (exit") and win ~= nil and vim.api.nvim_win_get_buf(win) == buf
+        and text(buf):find("boom", 1, true) ~= nil
+    end)
+    assert_editing()
+    assert(splits() == 2, "Expected one Mix output window")
+    assert(#output_buffers() == 1, "Finished output buffers accumulated")
+  end
+
+  local failing = start_failing()
+  press("mc")
+  finished()
+  assert_revealed(failing)
+
+  failing = start_failing()
+  vim.api.nvim_win_close(output_window(), false)
+  assert_revealed(failing)
+
+  -- Closing the split and running again does not pile buffers up.
+  for _ = 1, 2 do
+    vim.api.nvim_win_close(output_window(), false)
+    press("mc")
+    finished()
+    assert(#output_buffers() == 1, "Finished output buffers accumulated")
+  end
 
   -- mx lists the tasks without blocking, then runs the chosen one.
   local select, offered, choose = vim.ui.select, nil, nil

@@ -174,7 +174,7 @@ in {
             defp hello(_), do: Enum.each(1..100, &IO.puts("hello #{&1}"))
           end
           EOF
-          echo "ExUnit.start()" > "sample project/test/test_helper.exs"
+          echo "ExUnit.start(exclude: [:fails])" > "sample project/test/test_helper.exs"
           # The first test holds mix until the editor creates the "gate" file.
           cat > "sample project/test/sample_test.exs" <<'EOF'
           defmodule SampleTest do
@@ -190,10 +190,17 @@ in {
               File.write!("ran_second", "")
             end
 
-            defp wait_for_gate do
-              unless File.exists?("gate") do
+            # Only runs when asked for by line. Fails once "gate_fail" exists.
+            @tag :fails
+            test "third" do
+              wait_for_gate("gate_fail")
+              flunk("boom")
+            end
+
+            defp wait_for_gate(gate \\ "gate") do
+              unless File.exists?(gate) do
                 Process.sleep(50)
-                wait_for_gate()
+                wait_for_gate(gate)
               end
             end
           end
