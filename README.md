@@ -132,7 +132,8 @@ The option `extraLua` exists but is not used when building init; use plugin modu
             │   ├── neotest.nix  (neotest + neotest-elixir)
             │   └── treesitter.nix
             ├── languages/
-            │   └── elixir.nix
+            │   ├── elixir.nix
+            │   └── mix.lua      (asynchronous Mix commands for the Elixir <leader>m keys)
             ├── lsp/
             │   └── lsp.nix
             ├── misc/
