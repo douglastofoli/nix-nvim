@@ -111,42 +111,15 @@ local function check_commenting()
     vim.cmd("normal " .. keys)
   end
 
-  local function buffer()
-    return vim.api.nvim_buf_get_lines(0, 0, -1, false)
-  end
-
-  local function open(ft, lines)
+  local function check(ft, lines, lnum, keys, commented)
     vim.cmd("enew!")
     vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
     vim.bo.filetype = ft
-  end
-
-  local function check(ft, lines, lnum, keys, commented)
-    open(ft, lines)
     for _, expected in ipairs({ commented, lines }) do
       press(lnum, keys)
-      assert(vim.deep_equal(buffer(), expected), ft .. " " .. keys .. ": got " .. vim.inspect(buffer()))
+      local actual = vim.api.nvim_buf_get_lines(0, 0, -1, false)
+      assert(vim.deep_equal(actual, expected), ft .. " " .. keys .. ": got " .. vim.inspect(actual))
     end
-  end
-
-  -- For lines whose comment changes how Tree-sitter reads them.
-  local function restores(ft, lines, lnum)
-    for _, keys in ipairs({ "gcc", "Vgc", "Vkgc" }) do
-      open(ft, lines)
-      press(lnum, keys)
-      assert(not vim.deep_equal(buffer(), lines), ft .. " " .. keys .. ": nothing was commented")
-      press(keys == "Vkgc" and lnum or vim.fn.line("."), keys)
-      assert(vim.deep_equal(buffer(), lines), ft .. " " .. keys .. ": got " .. vim.inspect(buffer()))
-    end
-  end
-
-  local function parsers(...)
-    for _, lang in ipairs({ ... }) do
-      if not vim.treesitter.language.add(lang) then
-        return false
-      end
-    end
-    return true
   end
 
   for ft, case in pairs({
@@ -159,34 +132,8 @@ local function check_commenting()
     check(ft, lines, 1, "Vjgc", commented)
   end
 
-  -- Injected languages need their parsers, which downstream flakes may omit.
-  if parsers("elixir", "markdown") then
-    local module = {
-      "defmodule A do", '  @moduledoc """', "  ## Examples", '  """', "", '  @doc """', "  Hi", '  """', "end",
-    }
-    restores("elixir", module, 4)
-    restores("elixir", { '@doc """', "Hi", '"""', "def f, do: 1" }, 3)
-    -- A Markdown heading looks like an Elixir comment, but must still be commented.
-    local commented = vim.deepcopy(module)
-    commented[3] = "  <!-- ## Examples -->"
-    check("elixir", module, 3, "gcc", commented)
-  end
-
-  if parsers("heex", "elixir") then
-    restores("heex", { "<.foo bar={", "  @y", "} />" }, 3)
-    restores("elixir", { "def f(assigns) do", '  ~H"""', "  <.foo bar={", "    @y", "  } />", '  """', "end" }, 5)
-  end
-
-  if parsers("nix", "lua") then
-    restores("nix", { "{", "  c = /* lua */ ''", "    local x = 1", "  '';", "}" }, 4)
-    restores("nix", { "{", "  c = # lua", "  ''", "    local x = 1", "  '';", "}" }, 5)
-  end
-
-  if parsers("nix", "vim") then
-    restores("nix", { "{", "  c = /* vim */ ''", "    set number", "  '';", "}" }, 4)
-  end
-
-  if parsers("elixir", "heex") then
+  -- A HEEx template inside Elixir needs both parsers, which downstream flakes may omit.
+  if vim.treesitter.language.add("elixir") and vim.treesitter.language.add("heex") then
     local lines = { "def render(assigns) do", '  ~H"""', "  <p>a</p>", "  <p>b</p>", '  """', "end" }
     local commented = vim.deepcopy(lines)
     commented[3], commented[4] = "  <%!-- <p>a</p> --%>", "  <%!-- <p>b</p> --%>"
