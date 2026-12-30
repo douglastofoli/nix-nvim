@@ -51,38 +51,32 @@ in {
       end
     '';
 
-    luaRcContent =
-      safeLuaHelpers
-      + "\n"
-      + cfg.baseLua
-      + "\n"
-      + (cfg.extraLuaPlugins or "")
-      + "\n"
-      + (cfg.extraLuaKeymaps or "")
-      + "\n"
-      + (cfg.extraLuaAutocmds or "");
+    # The checks also use this to build an editor with their own plugin Lua.
+    mkNeovim = pluginLua: let
+      neovim-base = pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped {
+        plugins = plugins ++ cfg.plugins;
+        luaRcContent =
+          safeLuaHelpers
+          + "\n"
+          + cfg.baseLua
+          + "\n"
+          + pluginLua
+          + "\n"
+          + (cfg.extraLuaKeymaps or "")
+          + "\n"
+          + (cfg.extraLuaAutocmds or "");
+        neovimRcContent = cfg.extraVim;
 
-    neovim-base = pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped {
-      plugins = plugins ++ cfg.plugins;
-      inherit luaRcContent;
-      neovimRcContent = cfg.extraVim;
-
-      inherit
-        (cfg)
-        viAlias
-        vimAlias
-        withNodeJs
-        withPython3
-        withRuby
-        ;
-    };
-
-    # Check the shipped bindings before downstream modules reuse any freed keys.
-    defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
-    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
-    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
-
-    neovim =
+        inherit
+          (cfg)
+          viAlias
+          vimAlias
+          withNodeJs
+          withPython3
+          withRuby
+          ;
+      };
+    in
       pkgs.runCommand cfg.packageName
       {
         buildInputs = [pkgs.makeWrapper];
@@ -106,6 +100,12 @@ in {
           esac
         done
       '';
+    neovim = mkNeovim (cfg.extraLuaPlugins or "");
+
+    # Check the shipped bindings before downstream modules reuse any freed keys.
+    defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
+    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
+    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
   in
     mkIf cfg.enable {
       checks = {
