@@ -7,6 +7,7 @@ local function wait_for(what, predicate)
 end
 
 local ok, err = xpcall(function()
+  assert(#NixNvim.failures == 0, table.concat(NixNvim.failures, "\n"))
   -- The language server has its own check.
   vim.lsp.enable("expert", false)
 

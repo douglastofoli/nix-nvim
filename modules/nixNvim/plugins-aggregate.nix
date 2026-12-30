@@ -19,7 +19,7 @@ in {
     flake.nixNvim = {
       pluginNames = concatLists (map (p: p.pluginNames or []) enabledPlugins);
       extraPackageNames = concatLists (map (p: p.extraPackageNames or []) enabledPlugins);
-      extraLuaPlugins = concatStringsSep "\n" (map (p: p.extraLua or "") enabledPlugins);
+      extraLuaPlugins = pluginsLib.pluginsLua enabledPlugins;
       extraVim = concatStringsSep "\n" (map (p: p.extraVim or "") enabledPlugins);
     };
   };

@@ -4,6 +4,7 @@
   ...
 }: let
   inherit (lib) mkIf getAttr;
+  pluginsLib = import ../../lib/plugins.nix {inherit lib;};
 in {
   perSystem = {pkgs, ...}: let
     cfg = config.flake.nixNvim;
@@ -49,40 +50,46 @@ in {
         end
         return mod
       end
+      -- A failing plugin must not stop the rest of init. The checks read failures.
+      _G.NixNvim.failures = {}
+      function _G.NixNvim.load_plugin(name, setup)
+        local ok, err = pcall(setup)
+        if not ok then
+          local message = "nix-nvim: plugin '" .. name .. "' failed to load: " .. tostring(err)
+          table.insert(_G.NixNvim.failures, message)
+          vim.schedule(function()
+            vim.notify(message, vim.log.levels.ERROR)
+          end)
+        end
+      end
     '';
 
-    luaRcContent =
-      safeLuaHelpers
-      + "\n"
-      + cfg.baseLua
-      + "\n"
-      + (cfg.extraLuaPlugins or "")
-      + "\n"
-      + (cfg.extraLuaKeymaps or "")
-      + "\n"
-      + (cfg.extraLuaAutocmds or "");
+    # The checks also use this to build an editor with their own plugin Lua.
+    mkNeovim = pluginLua: let
+      neovim-base = pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped {
+        plugins = plugins ++ cfg.plugins;
+        luaRcContent =
+          safeLuaHelpers
+          + "\n"
+          + cfg.baseLua
+          + "\n"
+          + pluginLua
+          + "\n"
+          + (cfg.extraLuaKeymaps or "")
+          + "\n"
+          + (cfg.extraLuaAutocmds or "");
+        neovimRcContent = cfg.extraVim;
 
-    neovim-base = pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped {
-      plugins = plugins ++ cfg.plugins;
-      inherit luaRcContent;
-      neovimRcContent = cfg.extraVim;
-
-      inherit
-        (cfg)
-        viAlias
-        vimAlias
-        withNodeJs
-        withPython3
-        withRuby
-        ;
-    };
-
-    # Check the shipped bindings before downstream modules reuse any freed keys.
-    defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
-    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
-    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
-
-    neovim =
+        inherit
+          (cfg)
+          viAlias
+          vimAlias
+          withNodeJs
+          withPython3
+          withRuby
+          ;
+      };
+    in
       pkgs.runCommand cfg.packageName
       {
         buildInputs = [pkgs.makeWrapper];
@@ -106,6 +113,26 @@ in {
           esac
         done
       '';
+    neovim = mkNeovim (cfg.extraLuaPlugins or "");
+
+    # One snippet declares a local, one raises, and one runs after every real
+    # plugin. Built like real plugin modules, so their names come from the tree.
+    testPlugins = tree: pluginsLib.pluginsLua (pluginsLib.enabledPlugins {test = tree;});
+    brokenNeovim = mkNeovim (lib.concatStringsSep "\n" [
+      (testPlugins {
+        declares.extraLua = "local leaked = true";
+        fails.extraLua = ''
+          error("forced failure")
+        '';
+      })
+      (cfg.extraLuaPlugins or "")
+      (testPlugins {after.extraLua = "_G.after_failure = { leaked = leaked }";})
+    ]);
+
+    # Check the shipped bindings before downstream modules reuse any freed keys.
+    defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
+    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
+    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
   in
     mkIf cfg.enable {
       checks = {
@@ -121,6 +148,23 @@ in {
             done
             touch $out
           '';
+        plugin-isolation = pkgs.runCommand "nvim-plugin-isolation-test" {buildInputs = [pkgs.git];} ''
+          export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
+          export HOME=$(mktemp -d)
+          "${brokenNeovim}/bin/nvim" --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+            -c "lua dofile('${./isolation-test.lua}')"
+
+          # The smoke test must not pass with a plugin that failed.
+          export HOME=$(mktemp -d)
+          if "${brokenNeovim}/bin/nvim" --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+            -c "lua dofile('${./smoke-test.lua}')" > smoke.log 2>&1; then
+            echo "smoke test passed despite a plugin failure"
+            exit 1
+          fi
+          cat smoke.log
+          grep -F "plugin 'test.fails' failed to load" smoke.log
+          touch $out
+        '';
         expert = pkgs.runCommand "nvim-expert-test" {buildInputs = [neovim pkgs.git pkgs.beamPackages.elixir pkgs.beamPackages.erlang];} ''
           export HOME=$(mktemp -d)
           mkdir -p sample/lib

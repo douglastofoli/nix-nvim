@@ -1,4 +1,5 @@
 local ok, err = xpcall(function()
+  assert(#NixNvim.failures == 0, table.concat(NixNvim.failures, "\n"))
   local buf = vim.api.nvim_get_current_buf()
   assert(vim.bo[buf].filetype == "elixir", "expected an Elixir buffer")
   local client
