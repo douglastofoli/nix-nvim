@@ -123,7 +123,6 @@ The option `extraLua` exists but is not used when building init; use plugin modu
             │   └── cmp.nix
             ├── editing/
             │   ├── autopairs.nix
-            │   ├── comment.nix   (kommentary)
             │   └── format.nix
             ├── git/
             │   ├── gitsigns.nix
