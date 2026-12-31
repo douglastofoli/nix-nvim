@@ -51,6 +51,16 @@
         ".git"
       ];
     };
+    # filetypes, settings and before_init come from nvim-lspconfig.
+    tailwindcss = {
+      packageName = "tailwindcss-language-server";
+      # A table, so the copy in a project's node_modules is never preferred.
+      cmd = [
+        "tailwindcss-language-server"
+        "--stdio"
+      ];
+      rootDirLua = ''dofile("${./tailwind-root.lua}")'';
+    };
   };
 
   mkLuaList = values: "{ " + lib.concatStringsSep ", " (map (v: "\"${v}\"") values) + " }";
@@ -61,6 +71,7 @@
       ${lib.optionalString (server ? cmdEnv) "cmd_env = ${lib.generators.toLua {} server.cmdEnv},"}
       ${lib.optionalString (server ? filetypes) "filetypes = ${mkLuaList server.filetypes},"}
       ${lib.optionalString (server ? rootMarkers) "root_markers = ${mkLuaList server.rootMarkers},"}
+      ${lib.optionalString (server ? rootDirLua) "root_dir = ${server.rootDirLua},"}
     })
   '';
 
