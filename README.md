@@ -232,6 +232,8 @@ The same run is repeated for each enabled `vi`/`vim` alias. A fresh `$HOME` is u
 nix flake check
 ```
 
+For the enabled plugins, it also fails if blink.cmp, conform, which-key or neotest was not set up, or if the command of an enabled LSP server is not on the editor's `PATH`.
+
 This is useful in CI to catch broken plugin setups or Lua errors introduced by new modules, without needing a graphical environment.
 
 ## Additional checks
