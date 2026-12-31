@@ -53,6 +53,18 @@ local function check_diagnostic_jumps()
   vim.diagnostic.jump, vim.diagnostic.open_float = jump, open_float
 end
 
+local function check_lsp_servers()
+  local configs = vim.lsp.get_configs({ enabled = true })
+  assert(#configs > 0, "No LSP server was enabled")
+  for _, config in ipairs(configs) do
+    -- A cmd can also be a function, which names no executable to check.
+    if type(config.cmd) == "table" then
+      local message = ("LSP server %s: command %s is not executable on PATH"):format(config.name, config.cmd[1])
+      assert(vim.fn.executable(config.cmd[1]) == 1, message)
+    end
+  end
+end
+
 local function check_completion_docs()
   local buf = vim.api.nvim_create_buf(false, true)
   require("blink.cmp.lib.window.docs").render_detail_and_documentation({
@@ -203,6 +215,7 @@ local ok, err = xpcall(function()
   check_commenting()
   for _, plugin in ipairs(plugins) do
     if plugin == "nvim-lspconfig" then
+      check_lsp_servers()
       check_diagnostic_jumps()
     end
     if plugin == "conform-nvim" then
