@@ -134,7 +134,8 @@ The option `extraLua` exists but is not used when building init; use plugin modu
             │   ├── elixir.nix
             │   └── mix.lua      (asynchronous Mix commands for the Elixir <leader>m keys)
             ├── lsp/
-            │   └── lsp.nix
+            │   ├── lsp.nix
+            │   └── tailwind-root.lua (when the Tailwind CSS server starts)
             ├── misc/
             │   ├── autocmd.nix
             │   ├── notify.nix
@@ -242,6 +243,7 @@ The flake also exposes:
 
 - `checks.<system>.plugin-isolation` (forces a plugin to fail and checks that the rest of init still runs)
 - `checks.<system>.project` (opens files in temporary repositories and checks the working directory)
+- `checks.<system>.tailwind` (Tailwind server detection, class completion in HEEx and Expert on the same buffer)
 - `checks.<system>.health-check` (runs `:checkhealth` headlessly)
 - `checks.<system>.deadnix` (dead code detection for Nix files)
 - `checks.<system>.statix` (Nix anti-pattern linting)
@@ -276,6 +278,7 @@ nix build .#checks.x86_64-linux.formatting
 - **checks.***system*.**smoke-test** – Headless init smoke test
 - **checks.***system*.**plugin-isolation** – A failing plugin does not stop init
 - **checks.***system*.**project** – Project root detection
+- **checks.***system*.**tailwind** – Tailwind CSS language server
 - **checks.***system*.**health-check** – Headless `:checkhealth`
 - **checks.***system*.**deadnix** / **statix** / **formatting** – Nix quality gates
 - **overlays.default** – Nixpkgs overlay (use in NixOS as above)
@@ -364,6 +367,21 @@ take longer while Expert builds its engine. For startup failures, inspect
 
 Run `nix build .#checks.x86_64-linux.expert -L` to test attachment and definition
 lookup in a dependency-free Mix project. Substitute your system as needed.
+
+## Tailwind CSS language server
+
+The locked `tailwindcss-language-server` provides class completion, hover and
+linting, also in HEEx next to Expert. Its filetypes and settings come from
+nvim-lspconfig. It starts only when the opened file's directory or one above it
+has a `tailwind.config.*` or `postcss.config.*` file (also under
+`theme/static_src/`), a `package.json` that mentions `tailwindcss`, a
+`mix.lock` with a `tailwind` dependency or a `Gemfile.lock` that mentions
+`tailwind`. A Git repository alone is not enough. A Tailwind v4 project with
+none of these, for example one built only with the standalone CLI, is not
+detected.
+
+The editor runs the server from the flake, not a copy in the project's
+`node_modules/.bin`.
 
 ## Elixir debugging
 
