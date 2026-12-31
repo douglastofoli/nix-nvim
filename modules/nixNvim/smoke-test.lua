@@ -170,6 +170,9 @@ local ok, err = xpcall(function()
     ["nvim-dap-ui"] = "dapui",
     ["nvim-treesitter"] = "nvim-treesitter",
     ["blink-cmp"] = "blink.cmp",
+    ["conform-nvim"] = "conform",
+    ["which-key-nvim"] = "which-key",
+    ["neotest"] = "neotest",
   }
   local plugins = vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)
   -- Check initialization first: the checks below require modules and run the
@@ -179,6 +182,14 @@ local ok, err = xpcall(function()
     if module then
       assert(package.loaded[module], module .. " was not initialized")
     end
+  end
+  -- A bare require, such as for which-key.add(), loads these without setting them up.
+  if vim.tbl_contains(plugins, "which-key-nvim") then
+    -- Read before the event loop runs: a timer sets which-key up with defaults.
+    assert(require("which-key").did_setup, "which-key was not set up")
+  end
+  if vim.tbl_contains(plugins, "neotest") then
+    assert(require("neotest").run, "neotest was not set up")
   end
   if vim.tbl_contains(plugins, "blink-cmp") then
     check_completion_setup()
