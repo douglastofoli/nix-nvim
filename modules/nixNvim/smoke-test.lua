@@ -53,6 +53,18 @@ local function check_diagnostic_jumps()
   vim.diagnostic.jump, vim.diagnostic.open_float = jump, open_float
 end
 
+local function check_lsp_servers()
+  local configs = vim.lsp.get_configs({ enabled = true })
+  assert(#configs > 0, "No LSP server was enabled")
+  for _, config in ipairs(configs) do
+    -- A cmd can also be a function, which names no executable to check.
+    if type(config.cmd) == "table" then
+      local message = ("LSP server %s: command %s is not executable on PATH"):format(config.name, config.cmd[1])
+      assert(vim.fn.executable(config.cmd[1]) == 1, message)
+    end
+  end
+end
+
 local function check_completion_docs()
   local buf = vim.api.nvim_create_buf(false, true)
   require("blink.cmp.lib.window.docs").render_detail_and_documentation({
@@ -64,6 +76,21 @@ local function check_completion_docs()
   local parser = assert(vim.treesitter.get_parser(buf, "markdown"))
   assert(parser:children().lua, "Missing Lua injection in completion documentation")
   vim.api.nvim_buf_delete(buf, { force = true })
+end
+
+local function check_completion_setup()
+  -- The blink.cmp plugin file requires the module by itself; only setup() maps
+  -- keys on InsertEnter, after an asynchronous step.
+  vim.cmd("enew!")
+  assert(vim.wait(5000, function()
+    vim.api.nvim_exec_autocmds("InsertEnter", {})
+    for _, map in ipairs(vim.api.nvim_buf_get_keymap(0, "i")) do
+      if vim.startswith(map.desc or "", "blink.cmp: ") then
+        return true
+      end
+    end
+    return false
+  end, 100), "blink.cmp was not set up")
 end
 
 local function uses_treesitter_indent()
@@ -154,9 +181,31 @@ local ok, err = xpcall(function()
     ["nvim-dap"] = "dap",
     ["nvim-dap-ui"] = "dapui",
     ["nvim-treesitter"] = "nvim-treesitter",
-    ["nvim-cmp"] = "cmp",
+    ["blink-cmp"] = "blink.cmp",
+    ["conform-nvim"] = "conform",
+    ["which-key-nvim"] = "which-key",
+    ["neotest"] = "neotest",
   }
   local plugins = vim.json.decode(vim.env.NIX_NVIM_SMOKE_PLUGINS)
+  -- Check initialization first: the checks below require modules and run the
+  -- event loop, and either can hide a plugin that init did not set up.
+  for _, plugin in ipairs(plugins) do
+    local module = modules[plugin]
+    if module then
+      assert(package.loaded[module], module .. " was not initialized")
+    end
+  end
+  -- A bare require, such as for which-key.add(), loads these without setting them up.
+  if vim.tbl_contains(plugins, "which-key-nvim") then
+    -- Read before the event loop runs: a timer sets which-key up with defaults.
+    assert(require("which-key").did_setup, "which-key was not set up")
+  end
+  if vim.tbl_contains(plugins, "neotest") then
+    assert(require("neotest").run, "neotest was not set up")
+  end
+  if vim.tbl_contains(plugins, "blink-cmp") then
+    check_completion_setup()
+  end
   if vim.tbl_contains(plugins, "blink-cmp") and vim.tbl_contains(plugins, "nvim-treesitter") then
     check_completion_docs()
   end
@@ -166,16 +215,13 @@ local ok, err = xpcall(function()
   check_commenting()
   for _, plugin in ipairs(plugins) do
     if plugin == "nvim-lspconfig" then
+      check_lsp_servers()
       check_diagnostic_jumps()
     end
     if plugin == "conform-nvim" then
       local formatters = require("conform").formatters_by_ft.nix
       assert(vim.deep_equal(formatters, { "alejandra" }), "Nix formatting must match CI")
       assert(vim.fn.executable("alejandra") == 1, "Alejandra is missing from PATH")
-    end
-    local module = modules[plugin]
-    if module then
-      assert(package.loaded[module], module .. " was not initialized")
     end
     if plugin == "snacks-nvim" then
       check_pickers()
