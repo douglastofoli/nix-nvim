@@ -59,8 +59,8 @@
     vim.lsp.config("${name}", {
       cmd = ${mkLuaList server.cmd},
       ${lib.optionalString (server ? cmdEnv) "cmd_env = ${lib.generators.toLua {} server.cmdEnv},"}
-      filetypes = ${mkLuaList server.filetypes},
-      root_markers = ${mkLuaList server.rootMarkers},
+      ${lib.optionalString (server ? filetypes) "filetypes = ${mkLuaList server.filetypes},"}
+      ${lib.optionalString (server ? rootMarkers) "root_markers = ${mkLuaList server.rootMarkers},"}
     })
   '';
 
