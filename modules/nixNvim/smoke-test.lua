@@ -12,7 +12,7 @@ local function check_pickers()
   package.loaded.project = { get_project_root = function() return detected end }
   local calls
   Snacks.picker = {}
-  for _, name in ipairs({ "buffers", "files", "recent" }) do
+  for _, name in ipairs({ "buffers", "files", "git_status", "recent" }) do
     Snacks.picker[name] = function(opts)
       table.insert(calls, { name, (opts and opts.cwd) or vim.fn.getcwd() })
     end
@@ -29,6 +29,7 @@ local function check_pickers()
   check("bl", "buffers", current)
   check("sf", "files", current)
   check("fr", "recent", current)
+  check("gs", "git_status", current)
   check("ff", "files", root)
   detected = nil
   check("ff", "files", launch)

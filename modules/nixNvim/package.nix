@@ -131,12 +131,13 @@ in {
 
     # Check the shipped bindings before downstream modules reuse any freed keys.
     defaultSnacks = (import ./plugins/navigation/snacks.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.snacks;
-    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr"];
-    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" defaultSnacks.keymaps.nnoremap);
+    defaultWhichKey = (import ./plugins/navigation/which-key.nix {inherit config;}).flake.nixNvimModules.plugins.navigation.which-key;
+    removedAliases = map (key: "<leader>" + key) ["sb" "bb" "pf" "pr" "ge"];
+    redundantAliases = lib.intersectLists removedAliases (lib.catAttrs "lhs" (defaultSnacks.keymaps.nnoremap ++ defaultWhichKey.keymaps.nnoremap));
   in
     mkIf cfg.enable {
       checks = {
-        smoke-test = assert lib.assertMsg (redundantAliases == []) "Redundant Snacks mappings: ${lib.concatStringsSep ", " redundantAliases}";
+        smoke-test = assert lib.assertMsg (redundantAliases == []) "Redundant default mappings: ${lib.concatStringsSep ", " redundantAliases}";
           pkgs.runCommand "nvim-smoke-test" {buildInputs = [neovim pkgs.git];} ''
             export NIX_NVIM_SMOKE_PLUGINS=${lib.escapeShellArg (builtins.toJSON cfg.pluginNames)}
             for editor in nvim ${lib.optionalString cfg.viAlias "vi"} ${lib.optionalString cfg.vimAlias "vim"}; do

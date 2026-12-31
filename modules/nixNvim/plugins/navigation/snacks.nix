@@ -44,6 +44,7 @@ in {
       (pick "sr" "resume" "Resume last search")
       (pick "bl" "buffers" "List buffers")
       (pick "pp" "projects" "Recent projects")
+      (pick "gs" "git_status" "Git status")
     ];
   };
 }
