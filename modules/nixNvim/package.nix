@@ -264,6 +264,24 @@ in {
             -c "lua dofile('${./project-test.lua}')"
           touch $out
         '';
+        tailwind = pkgs.runCommand "nvim-tailwind-test" {buildInputs = [neovim pkgs.git pkgs.beamPackages.elixir pkgs.beamPackages.erlang];} ''
+          export HOME=$(mktemp -d)
+          export LC_ALL=${
+            if pkgs.stdenv.isDarwin
+            then "en_US.UTF-8"
+            else "C.UTF-8"
+          }
+          export SHELL_PATH=${pkgs.runtimeShell}
+          export TAILWIND_LSP=${pkgs.tailwindcss-language-server}/bin/tailwindcss-language-server
+          # A server installed by the user must not replace the one from the flake.
+          mkdir "$HOME/shims"
+          printf '#!%s\ntouch "%s/shim-ran"\nexit 1\n' "$SHELL_PATH" "$HOME" > "$HOME/shims/tailwindcss-language-server"
+          chmod +x "$HOME/shims/tailwindcss-language-server"
+          export PATH="$HOME/shims:$PATH"
+          nvim --headless --cmd "lua vim.fn.mkdir(vim.fn.stdpath('data'), 'p')" \
+            -c "lua dofile('${./tailwind-test.lua}')"
+          touch $out
+        '';
         # Diagnostic only: providers may be unavailable in the build sandbox.
         health-check = pkgs.runCommand "nvim-health-check" {buildInputs = [neovim pkgs.git];} ''
           HOME=$(mktemp -d) nvim --headless -c "silent! checkhealth" -c "qa" || true

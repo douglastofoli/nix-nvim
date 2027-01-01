@@ -3,7 +3,7 @@
 local ok, err = xpcall(function()
   assert(#NixNvim.failures == 0, table.concat(NixNvim.failures, "\n"))
   -- Keep real language servers out: the test controls what attaches.
-  vim.lsp.enable({ "expert", "lua_ls", "nil_ls" }, false)
+  vim.lsp.enable({ "expert", "lua_ls", "nil_ls", "tailwindcss" }, false)
 
   local base = vim.fn.tempname()
   vim.fn.mkdir(base, "p")
